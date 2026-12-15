@@ -1,0 +1,154 @@
+.person-detail__notice {
+  display: flex;
+  gap: var(--space-3);
+  padding: var(--space-4);
+  margin-bottom: var(--space-8);
+  border: var(--border-width) solid var(--color-error-border);
+  border-radius: var(--radius-md);
+  background-color: var(--color-error-bg);
+  color: var(--color-error-text);
+}
+
+.person-detail__notice-icon {
+  width: var(--icon-size-md);
+  height: var(--icon-size-md);
+  flex-shrink: 0;
+}
+
+.person-detail__notice-title {
+  margin: 0;
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-semibold);
+}
+
+.person-detail__notice-body {
+  margin: var(--space-1) 0 0;
+  font-size: var(--font-size-sm);
+}
+
+.person-detail__civic {
+  border-top: var(--border-width) solid var(--color-border);
+  padding-top: var(--space-6);
+  margin-bottom: var(--space-6);
+}
+
+.person-detail__civic-row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+}
+
+.person-detail__civic-value {
+  font-size: var(--font-size-md);
+  color: var(--color-text);
+}
+
+.person-detail__reveal-icon {
+  width: var(--icon-size-sm);
+  height: var(--icon-size-sm);
+}
+
+.person-detail__civic-nationality {
+  margin: var(--space-2) 0 0;
+  font-size: var(--font-size-sm);
+  color: var(--color-text-muted);
+}
+
+.person-detail__list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: var(--font-size-sm);
+  color: var(--color-text);
+}
+
+.person-detail__email {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.person-detail__enrolments {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.person-detail__enrolment {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  flex-wrap: wrap;
+  font-size: var(--font-size-sm);
+}
+
+.person-detail__enrolment-meta {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-3);
+  color: var(--color-text-muted);
+}
+
+/* D27: an unresolvable school unit on one row — quiet, but distinguishable from the
+   row's neutral schoolType/year meta beside it. */
+.person-detail__enrolment-missing {
+  font-size: var(--font-size-xs);
+  color: var(--color-warning-text);
+}
+
+/* D27: the enrolment section's degraded-enrichment notice, the same quiet treatment the
+   duties panel's `__relations-notice` gets — but INSIDE a section rather than between two
+   panels, so it takes a top margin and no bottom one. */
+.person-detail__enrolments-notice {
+  margin: var(--space-3) 0 0;
+  font-size: var(--font-size-sm);
+  color: var(--color-text-muted);
+}
+
+.person-detail__enrolment-actions {
+  display: flex;
+  gap: var(--space-2);
+  margin-inline-start: auto;
+}
+
+.person-detail__disclosure {
+  border-top: var(--border-width) solid var(--color-border);
+  padding-top: var(--space-6);
+}
+
+.person-detail__summary {
+  cursor: pointer;
+  margin-bottom: 0;
+}
+
+.person-detail__disclosure[open] .person-detail__summary {
+  margin-bottom: var(--space-4);
+}
+
+.person-detail__external {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  flex-wrap: wrap;
+  font-size: var(--font-size-sm);
+}
+
+.person-detail__external-context {
+  font-weight: var(--font-weight-semibold);
+  color: var(--color-text-muted);
+}
+
+/* UC-PER-09: the duties panel's quiet degraded-enrichment notice. It sits between two
+   panels, so it carries the panels' own bottom margin rather than a border of its own —
+   the same treatment the organisation screen gives it. */
+.person-detail__relations-notice {
+  margin: 0 0 var(--space-6);
+  font-size: var(--font-size-sm);
+  color: var(--color-text-muted);
+}

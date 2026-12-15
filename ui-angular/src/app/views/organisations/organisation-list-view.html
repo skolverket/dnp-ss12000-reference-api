@@ -1,0 +1,122 @@
+<div class="org-list">
+  <header class="org-list__header">
+    <h1 class="org-list__title">{{ t('organisations.title') }}</h1>
+    <!-- The single primary action (REQ-UX-18). Hidden when the list is empty: the empty
+         state below then carries the one primary create action, under the SAME testid
+         (the two sites are mutually exclusive, so D23's uniqueness holds). -->
+    @if (!isEmpty()) {
+    <button app-button variant="primary" data-testid="create-school-unit" (click)="goToCreate()">
+      {{ t('organisations.create') }}
+    </button>
+    }
+  </header>
+
+  <!-- Dependency-order empty state (REQ-UX-22 / UC-X-01): names what is missing
+       and offers the single primary create action. -->
+  @if (isEmpty()) {
+  <app-empty-state
+    [message]="t('organisations.empty')"
+    [description]="t('organisations.emptyDescription')"
+  >
+    <svg app-empty-state-icon [lucideIcon]="icons.Building2"></svg>
+    <button
+      app-button
+      app-empty-state-action
+      variant="primary"
+      data-testid="create-school-unit"
+      (click)="goToCreate()"
+    >
+      {{ t('organisations.create') }}
+    </button>
+  </app-empty-state>
+  } @else {
+  <!-- The shared filters row (styles/base.css .filter-row) — one definition for
+       all six list screens, and the alignment argument lives with it. -->
+  <div class="filter-row">
+    <!-- `testid` on the FIELD: FormField writes it onto the control (a static data-testid
+         on a control inside a FormField is overwritten by the field's context). -->
+    <app-form-field
+      [label]="t('organisations.filters.text')"
+      [helper]="t('organisations.filters.textHelper')"
+      testid="filter-text"
+    >
+      <input
+        app-text-input
+        [(value)]="list.textFilter"
+        [placeholder]="t('organisations.filters.textPlaceholder')"
+      />
+    </app-form-field>
+
+    <app-form-field
+      [label]="t('organisations.filters.modifiedAfter')"
+      testid="filter-modified-after"
+    >
+      <input
+        app-text-input
+        type="date"
+        [value]="list.modifiedAfter()"
+        (valueChange)="list.applyModifiedAfter($event)"
+      />
+    </app-form-field>
+
+    <div class="filter-row__actions">
+      @if (list.hasActiveFilter()) {
+      <button
+        app-button
+        variant="secondary"
+        data-testid="clear-filters"
+        (click)="list.clearFilters()"
+      >
+        {{ t('organisations.filters.clear') }}
+      </button>
+      }
+    </div>
+  </div>
+
+  <!-- UC-INF-29: the load failed, so we hold nothing. The table AND the footer go; the
+       filters stay ABOVE this (a 400 from a filter value is one way to get here, and a
+       retry that can only repeat the same query would trap the user). -->
+  @if (list.failed()) {
+  <app-list-load-error (retry)="list.load()" />
+  } @else {
+  <table
+    app-data-table
+    [columns]="columns()"
+    [rows]="list.visibleRows()"
+    [rowKey]="rowKey"
+    [loading]="list.loading()"
+    [sort]="list.sort()"
+    [emptyMessage]="t('organisations.empty')"
+    rowClickable
+    [rowTo]="rowTo"
+    testidEntity="school-unit"
+    (sortChange)="onSort($event)"
+    (rowClick)="onRowClick($event)"
+  ></table>
+
+  <footer class="org-list__footer">
+    <div class="org-list__status">
+      <span class="org-list__count tabular-nums">
+        {{ t('organisations.loadedCount', { count: list.totalLoaded() }) }}
+      </span>
+      <!-- Scope of the client-side sort (UC-INF-09 / D1): gone once the cursor is exhausted. -->
+      @if (list.hasMore()) {
+      <span class="org-list__sort-scope"> {{ t('organisations.sortScope') }} </span>
+      }
+    </div>
+    <!-- A failed "Hämta fler" leaves this button and every loaded row where they are: the
+         rows are still valid, so this button IS the retry. -->
+    @if (list.hasMore()) {
+    <button
+      app-button
+      variant="secondary"
+      [loading]="list.loadingMore()"
+      data-testid="load-more"
+      (click)="list.loadMore()"
+    >
+      {{ t('organisations.loadMore') }}
+    </button>
+    }
+  </footer>
+  } }
+</div>

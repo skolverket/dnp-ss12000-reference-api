@@ -17,6 +17,7 @@ import io.vertx.serviceproxy.ServiceBinder;
 import lombok.extern.slf4j.Slf4j;
 import se.skolverket.service.provisioning.provisioningreferenceapi.common.AbstractHttpServiceVerticle;
 import se.skolverket.service.provisioning.provisioningreferenceapi.common.ValidationHandlerFactory;
+import se.skolverket.service.provisioning.provisioningreferenceapi.common.handler.LookupHandler;
 import se.skolverket.service.provisioning.provisioningreferenceapi.services.activities.database.ActivitiesDatabaseService;
 import se.skolverket.service.provisioning.provisioningreferenceapi.services.activities.database.impl.ActivitiesDatabaseServiceImpl;
 import se.skolverket.service.provisioning.provisioningreferenceapi.services.activities.handler.ActivitiesHandler;
@@ -70,16 +71,17 @@ public class ActivitiesServiceVerticle extends AbstractHttpServiceVerticle {
       .register(ActivitiesService.class, streamingActivitiesService);
 
     Router router = Router.router(vertx);
-    setRoutes(router, streamingActivitiesService, validator);
+    setRoutes(router, streamingActivitiesService, activitiesDatabaseService, validator);
 
     createHttpServer(router)
       .onComplete(startPromise);
   }
 
-  private void setRoutes(Router router, ActivitiesServiceImpl activitiesService, Validator validator) {
+  private void setRoutes(Router router, ActivitiesServiceImpl activitiesService, ActivitiesDatabaseService activitiesDatabaseService, Validator validator) {
     router.route().handler(LoggerHandler.create());
     router.route().handler(BodyHandler.create());
     router.route().blockingHandler(ValidationHandlerFactory.create(validator));
+    router.post("/lookup").handler(LookupHandler.lookup(activitiesDatabaseService::findActivitiesByActivityIds));
     router.post("/").handler(ActivitiesHandler.postActivities(activitiesService));
     router.put("/").handler(ActivitiesHandler.putActivities(activitiesService));
     router.delete("/").handler(ActivitiesHandler.deleteActivities(activitiesService));

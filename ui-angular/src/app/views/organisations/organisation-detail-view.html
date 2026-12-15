@@ -1,0 +1,141 @@
+<div class="org-detail">
+  <!-- Loading: content-shaped skeleton (REQ-UX-20). -->
+  @if (loading()) {
+  <div class="org-detail__skeleton">
+    <app-skeleton class="org-detail__skeleton-title" />
+    <app-skeleton />
+    <app-skeleton />
+  </div>
+  } @else if (failed() || !organisation()) {
+  <!--
+    data-testid (D23 / UC-INF-74 phase 4b-i) — THE DETAIL-VIEW CONTROL TRIAD: bare `back`,
+    `delete`, `edit` (the route already names the entity). `back` lives in this not-found
+    branch and the other two in the loaded header, so no state renders more than one of them.
+    `delete` does not collide with the dialog it opens (`delete-dialog-confirm/-cancel`,
+    `delete-confirmation`), nor with SaveBar's `save`/`cancel` (no detail view has a SaveBar).
+  -->
+  <!-- Error / not-found fallback with a back link (never stranded, REQ-UX-10). -->
+  <app-empty-state [message]="t('organisations.detail.notFound')">
+    <button
+      app-button
+      app-empty-state-action
+      variant="secondary"
+      data-testid="back"
+      (click)="goBack()"
+    >
+      {{ t('organisations.detail.back') }}
+    </button>
+  </app-empty-state>
+  } @else if (organisation(); as organisation) {
+  <!-- Identity header: displayName + schoolUnitCode (REQ-UX-18). -->
+  <header class="org-detail__header">
+    <div class="org-detail__identity">
+      <h1 class="org-detail__title">{{ organisation.displayName }}</h1>
+      <p class="org-detail__subtitle">{{ organisation.schoolUnitCode }}</p>
+    </div>
+    <!-- The screen's ONE primary action stays Redigera (REQ-UX-18); delete is a quiet
+         secondary button — the destructive emphasis lives inside the danger dialog. -->
+    <div class="org-detail__actions">
+      <button app-button variant="secondary" data-testid="delete" (click)="deleteOpen.set(true)">
+        {{ t('organisations.detail.delete') }}
+      </button>
+      <button app-button variant="primary" data-testid="edit" (click)="goToEdit()">
+        {{ t('organisations.detail.edit') }}
+      </button>
+    </div>
+  </header>
+
+  <!-- Quiet metadata section (REQ-UX-18): ids/dates in tabular figures. -->
+  <section class="org-detail__meta">
+    <h2 class="org-detail__section-title">{{ t('organisations.detail.metadata') }}</h2>
+    <dl class="org-detail__grid">
+      <div class="org-detail__row">
+        <dt class="org-detail__term">{{ t('organisations.detail.id') }}</dt>
+        <dd class="org-detail__def tabular-nums">{{ organisation.id }}</dd>
+      </div>
+      <div class="org-detail__row">
+        <dt class="org-detail__term">{{ t('organisations.detail.created') }}</dt>
+        <dd class="org-detail__def tabular-nums">
+          {{ formatDateTime(organisation.meta?.created) || '—' }}
+        </dd>
+      </div>
+      <div class="org-detail__row">
+        <dt class="org-detail__term">{{ t('organisations.detail.modified') }}</dt>
+        <dd class="org-detail__def tabular-nums">
+          {{ formatDateTime(organisation.meta?.modified) || '—' }}
+        </dd>
+      </div>
+    </dl>
+  </section>
+
+  <!-- UC-ORG-05 / REQ-REL-01: separate panel instances, each owning its request, loading
+       and empty state, so one failing leaves the others rendered. They add no button.
+       `testidEntity` names what ONE ROW is (singular, English, unique among the panels),
+       never the translated heading (D23). -->
+  <app-related-entities-panel
+    [title]="t('relations.organisationGroups.title')"
+    [emptyMessage]="t('relations.organisationGroups.empty')"
+    [recordId]="organisation.id"
+    [fetchRelated]="fetchGroups"
+    testidEntity="group"
+    [label]="relationRows.group.label"
+    [meta]="relationRows.group.meta"
+    [to]="relationRows.group.to"
+  />
+
+  <!-- The one panel whose rows cannot name themselves: `loaded` triggers the persons
+       batch lookup that turns duty ids into people (see onDutiesLoaded). -->
+  <app-related-entities-panel
+    [title]="t('relations.organisationDuties.title')"
+    [emptyMessage]="t('relations.organisationDuties.empty')"
+    [recordId]="organisation.id"
+    [fetchRelated]="fetchDuties"
+    testidEntity="duty"
+    [label]="dutyRow.label"
+    [meta]="dutyRow.meta"
+    [to]="dutyRow.to"
+    (loaded)="onDutiesLoaded($event)"
+  />
+
+  <!-- Degraded enrichment for the duties panel only: a quiet inline notice, never a
+       blocking error and never a toast — the rows above still render and still link. -->
+  @if (dutyNamesFailed()) {
+  <p class="org-detail__notice" role="status">{{ t('duties.lookupFailed') }}</p>
+  }
+
+  <app-related-entities-panel
+    [title]="t('relations.organisationActivities.title')"
+    [emptyMessage]="t('relations.organisationActivities.empty')"
+    [recordId]="organisation.id"
+    [fetchRelated]="fetchActivities"
+    testidEntity="activity"
+    [label]="relationRows.activity.label"
+    [meta]="relationRows.activity.meta"
+    [to]="relationRows.activity.to"
+  />
+
+  <!-- The persons enrolled here. Rows are labelled by NAME only — a civic number never
+       enters a row, an attribute or a test-id (REQ-UX-09). -->
+  <app-related-entities-panel
+    [title]="t('relations.organisationEnrolments.title')"
+    [emptyMessage]="t('relations.organisationEnrolments.empty')"
+    [recordId]="organisation.id"
+    [fetchRelated]="fetchEnrolledPersons"
+    testidEntity="person"
+    [label]="enrolledPersonRow.label"
+    [meta]="enrolledPersonRow.meta"
+    [to]="enrolledPersonRow.to"
+  />
+
+  <!-- UC-MON-04 / REQ-REL-03: the mandatory Related-logs panel. Adds no button. -->
+  <app-related-logs-panel resourceType="Organisation" [resourceId]="organisation.id" />
+
+  <!-- UC-ORG-04: typed-confirmation delete (REQ-UX-08). -->
+  <app-organisation-delete-dialog
+    [(open)]="deleteOpen"
+    [organisation]="organisation"
+    [loading]="deleting()"
+    (confirm)="onDeleteConfirm()"
+  />
+  }
+</div>

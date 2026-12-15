@@ -1,0 +1,213 @@
+<div class="activity-detail">
+  <!-- Loading: content-shaped skeleton (REQ-UX-20). -->
+  @if (loading()) {
+  <div class="activity-detail__skeleton">
+    <app-skeleton class="activity-detail__skeleton-title" />
+    <app-skeleton />
+    <app-skeleton />
+  </div>
+  } @else if (failed() || !activity()) {
+  <!--
+    data-testid (D23 / UC-INF-74 phase 4b-i) — THE SHARED DETAIL TRIAD `back` / `delete` /
+    `edit`, as on the organisation and duty detail screens. This view mounts NO
+    RelatedEntitiesPanel, so its chips are named by hand in the SAME vocabulary:
+    `school-unit-row-<uuid>` / `open-school-unit`, `group-row-<uuid>` / `open-group`,
+    `teacher-row-<uuid>` / `open-teacher` (a teacher IS a duty: the uuid is the DUTY's).
+    `open-*` is absent while the name lookup is in flight (the skeleton stands in its place).
+    The uuid can repeat (no `uniqueItems` on groups/teachers) and testid() throwing on it is
+    the point. `parentActivity` is deliberately UNNAMED — see its section.
+  -->
+  <!-- Error / not-found fallback with a back link (never stranded, REQ-UX-10). -->
+  <app-empty-state [message]="t('activities.detail.notFound')">
+    <button
+      app-button
+      app-empty-state-action
+      variant="secondary"
+      data-testid="back"
+      (click)="goBack()"
+    >
+      {{ t('activities.detail.back') }}
+    </button>
+  </app-empty-state>
+  } @else if (activity(); as activity) {
+  <!-- Identity header leads (REQ-UX-18): the activity's OWN displayName plus the
+       activityType label when set, then the screen's ONE primary action. -->
+  <header class="activity-detail__header">
+    <div class="activity-detail__identity">
+      <h1 class="activity-detail__title">{{ activity.displayName }}</h1>
+      @if (activityTypeLabel()) {
+      <p class="activity-detail__subtitle">{{ activityTypeLabel() }}</p>
+      }
+    </div>
+    <!-- Redigera is the ONE primary action (UC-ACT-04); delete (UC-ACT-05) is a quiet
+         secondary — the destructive emphasis lives inside the danger dialog (REQ-UX-08). -->
+    <div class="activity-detail__actions">
+      <button app-button variant="secondary" data-testid="delete" (click)="deleteOpen.set(true)">
+        {{ t('activities.detail.delete') }}
+      </button>
+      <button app-button variant="primary" data-testid="edit" (click)="goToEdit()">
+        {{ t('activities.detail.edit') }}
+      </button>
+    </div>
+  </header>
+
+  <!-- Organisation chip → the org detail. Required on an Activity, so no "none" case. -->
+  <section class="activity-detail__section">
+    <h2 class="activity-detail__section-title">{{ t('activities.detail.organisation') }}</h2>
+    <div
+      class="activity-detail__reference"
+      [attr.data-testid]="'school-unit-row-' + activity.organisation.id"
+    >
+      <!-- Skeleton only while the in-flight lookup could still turn a bare id into a name. -->
+      @if (references.isOrganisationNamePending(activity.organisation)) {
+      <app-skeleton class="activity-detail__name-skeleton" />
+      } @else {
+      <a
+        class="activity-detail__link"
+        data-testid="open-school-unit"
+        [routerLink]="['/organisations', activity.organisation.id]"
+      >
+        {{ references.organisationLabel(activity.organisation) }}
+      </a>
+      } @if (references.isOrganisationMissing(activity.organisation)) {
+      <span class="activity-detail__missing">
+        {{ t('activities.detail.missingOrganisation') }}
+      </span>
+      }
+    </div>
+  </section>
+
+  <!-- Groups: one chip per reference, each deep-linking to its group detail. An empty
+       `groups` is an ORDINARY state (D26), so the empty text is rendered. -->
+  <section class="activity-detail__section">
+    <h2 class="activity-detail__section-title">
+      {{ t('activities.detail.groups.title', { count: groupCount() }) }}
+    </h2>
+    @if (groupCount() > 0) {
+    <ul class="activity-detail__chips">
+      @for (group of activity.groups; track group.id + '-' + $index) {
+      <li class="activity-detail__chip" [attr.data-testid]="'group-row-' + group.id">
+        @if (references.isGroupNamePending(group)) {
+        <app-skeleton class="activity-detail__name-skeleton" />
+        } @else {
+        <a
+          class="activity-detail__link"
+          data-testid="open-group"
+          [routerLink]="['/groups', group.id]"
+        >
+          {{ references.groupLabel(group) }}
+        </a>
+        } @if (references.isGroupMissing(group)) {
+        <span class="activity-detail__missing">{{ t('activities.detail.groups.missing') }}</span>
+        }
+      </li>
+      }
+    </ul>
+    } @else {
+    <p class="activity-detail__empty">{{ t('activities.detail.groups.empty') }}</p>
+    }
+  </section>
+
+  <!-- Teachers: a teacher is a DUTY, so each chip links to the duty detail while its LABEL
+       is the person's name from the second hop; the marker says why a name is unavailable. -->
+  <section class="activity-detail__section">
+    <h2 class="activity-detail__section-title">
+      {{ t('activities.detail.teachers.title', { count: teacherCount() }) }}
+    </h2>
+    @if (teacherCount() > 0) {
+    <ul class="activity-detail__chips">
+      @for (teacher of activity.teachers; track teacher.duty.id + '-' + $index) {
+      <li class="activity-detail__chip" [attr.data-testid]="'teacher-row-' + teacher.duty.id">
+        @if (references.isTeacherNamePending(teacher)) {
+        <app-skeleton class="activity-detail__name-skeleton" />
+        } @else {
+        <a
+          class="activity-detail__link"
+          data-testid="open-teacher"
+          [routerLink]="['/duties', teacher.duty.id]"
+        >
+          {{ references.teacherLabel(teacher) }}
+        </a>
+        } @if (teacherMarker(teacher)) {
+        <span class="activity-detail__missing">{{ teacherMarker(teacher) }}</span>
+        }
+      </li>
+      }
+    </ul>
+    } @else {
+    <p class="activity-detail__empty">{{ t('activities.detail.teachers.empty') }}</p>
+    }
+  </section>
+
+  <!-- parentActivity — AN IDENTIFIER OWNED BY SKOLVERKET: the raw id as text plus a
+       PERMANENT caption, and Skolverket's own code for it when their live open-data list has
+       the id. No link (a route into our own data would be a guaranteed 404). The `@if` is only
+       a fallback for a legacy record stored before the schema required it. -->
+  @if (activity.parentActivity) {
+  <section class="activity-detail__section">
+    <h2 class="activity-detail__section-title">{{ t('activities.detail.parentActivity') }}</h2>
+    <div class="activity-detail__reference">
+      @if (skolverket.find(activity.parentActivity.id); as known) {
+      <span class="activity-detail__external-name">{{ known.displayName }}</span>
+      }
+      <!-- NO `data-testid` (UC-INF-80 item 1 decided it): every id on this screen names a
+           NAVIGABLE reference, and this value names nothing here. Tests read it through
+           the class below. -->
+      <span class="activity-detail__external-id tabular-nums">
+        {{ activity.parentActivity.id }}
+      </span>
+    </div>
+    <p class="activity-detail__external-note">
+      {{ t('activities.detail.parentActivityExternal') }}
+    </p>
+  </section>
+  }
+
+  <!-- Degraded enrichment: a quiet inline notice, never a blocking error and never a toast. -->
+  @if (references.failed()) {
+  <p class="activity-detail__notice" role="status">{{ t('activities.lookupFailed') }}</p>
+  }
+
+  <!-- Quiet metadata section (REQ-UX-18): ids/dates in tabular figures. -->
+  <section class="activity-detail__section">
+    <h2 class="activity-detail__section-title">{{ t('activities.detail.metadata') }}</h2>
+    <dl class="activity-detail__grid">
+      <div class="activity-detail__row">
+        <dt class="activity-detail__term">{{ t('activities.detail.id') }}</dt>
+        <dd class="activity-detail__def tabular-nums">{{ activity.id }}</dd>
+      </div>
+      <div class="activity-detail__row">
+        <dt class="activity-detail__term">{{ t('activities.detail.created') }}</dt>
+        <dd class="activity-detail__def tabular-nums">
+          {{ formatDateTime(activity.meta?.created) || '—' }}
+        </dd>
+      </div>
+      <div class="activity-detail__row">
+        <dt class="activity-detail__term">{{ t('activities.detail.modified') }}</dt>
+        <dd class="activity-detail__def tabular-nums">
+          {{ formatDateTime(activity.meta?.modified) || '—' }}
+        </dd>
+      </div>
+    </dl>
+  </section>
+
+  <!-- UC-ACT-05: typed-confirmation delete (REQ-UX-08). `matchText` is the activity's own
+       displayName, so the gate stays armable while the reference lookups are degraded. -->
+  <app-typed-delete-dialog
+    [(open)]="deleteOpen"
+    [title]="t('activities.deleteConfirm.title')"
+    [body]="deleteBody()"
+    [warning]="t('activities.deleteConfirm.warning')"
+    [inputLabel]="t('activities.deleteConfirm.label', { name: activity.displayName })"
+    [helper]="t('activities.deleteConfirm.helper')"
+    [confirmLabel]="t('activities.deleteConfirm.confirm')"
+    [cancelLabel]="t('activities.deleteConfirm.cancel')"
+    [matchText]="activity.displayName"
+    [loading]="deleting()"
+    (confirm)="onDeleteConfirm()"
+  />
+
+  <!-- UC-MON-04 / REQ-REL-03: the mandatory Related-logs panel. Adds no button. -->
+  <app-related-logs-panel resourceType="Activity" [resourceId]="activity.id" />
+  }
+</div>

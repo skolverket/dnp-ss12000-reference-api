@@ -1,0 +1,33 @@
+<!--
+  data-testid (D23 / UC-INF-74 phase 3): the three outcomes get three ids —
+    Save anyway  → `stale-edit-dialog-confirm` (AppDialog's danger confirm)
+    Keep editing → `stale-edit-dialog-cancel`  (AppDialog's secondary / Escape path)
+    Reload       → `stale-edit-reload`         (this component's body button, spelled out)
+-->
+<app-dialog
+  [(open)]="open"
+  [title]="t('staleEdit.title')"
+  [confirmLabel]="t('staleEdit.saveAnyway')"
+  [cancelLabel]="t('staleEdit.keepEditing')"
+  danger
+  testid="stale-edit-dialog"
+  (confirm)="saveAnyway.emit()"
+>
+  <ng-template>
+    <p class="stale-edit__lead">{{ t('staleEdit.body') }}</p>
+
+    <div class="stale-edit__reload">
+      <button
+        app-button
+        variant="secondary"
+        data-testid="stale-edit-reload"
+        (click)="reload.emit()"
+      >
+        {{ t('staleEdit.reload') }}
+      </button>
+      <p class="stale-edit__reload-helper">{{ t('staleEdit.reloadHelper') }}</p>
+    </div>
+
+    <p class="stale-edit__caveat">{{ t('staleEdit.caveat') }}</p>
+  </ng-template>
+</app-dialog>

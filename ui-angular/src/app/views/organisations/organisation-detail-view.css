@@ -1,0 +1,10 @@
+.org-detail__subtitle {
+  margin: var(--space-1) 0 0;
+  font-size: var(--font-size-md);
+  color: var(--color-text-muted);
+}
+
+.org-detail__meta {
+  border-top: var(--border-width) solid var(--color-border);
+  padding-top: var(--space-6);
+}

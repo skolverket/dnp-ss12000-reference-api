@@ -144,6 +144,23 @@ paths:
   /persons:
     get:
       parameters:
+        - description: "SS12000 v2.1.0 `relationship.entity.type`. Only `enrolment` is implemented: filters on\
+          \ `person.enrolments[].enroledAt`. The other standard values (duty, placement.child, placement.owner,\
+          \ responsibleFor.enrolment, responsibleFor.placement, groupMembership) answer 400.\n"
+          in: query
+          name: relationship.entity.type
+          schema:
+            enum:
+              - enrolment
+            type: string
+        - description: "SS12000 v2.1.0 `relationship.organisation`: only persons related to this organisation\
+          \ element (a school unit). REQUIRES `relationship.entity.type=enrolment` - the standard reads an absent\
+          \ type as every relation kind, which this API cannot answer, so that request is a 400.\n"
+          in: query
+          name: relationship.organisation
+          schema:
+            format: uuid
+            type: string
         - description: "Only entities created on or before this timestamp are included. (RFC 3339\
           \ format, e.g \"2015-12-12T10:30:00+01:00\").\n"
           in: query

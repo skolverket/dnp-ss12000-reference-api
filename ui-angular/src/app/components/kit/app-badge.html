@@ -1,0 +1,10 @@
+@switch (variant()) { @case ('error') {
+<svg [lucideIcon]="icons.CircleAlert" class="app-badge__icon" aria-hidden="true"></svg>
+} @case ('warning') {
+<svg [lucideIcon]="icons.TriangleAlert" class="app-badge__icon" aria-hidden="true"></svg>
+} @case ('info') {
+<svg [lucideIcon]="icons.Info" class="app-badge__icon" aria-hidden="true"></svg>
+} @case ('success') {
+<svg [lucideIcon]="icons.CircleCheck" class="app-badge__icon" aria-hidden="true"></svg>
+} }
+<ng-content />

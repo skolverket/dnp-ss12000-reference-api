@@ -1,0 +1,115 @@
+<div class="group-list">
+  <header class="group-list__header">
+    <h1 class="group-list__title">{{ t('groups.title') }}</h1>
+    <!-- The single primary action (REQ-UX-18). Hidden when the list is empty: the empty
+         state below then carries the one primary create action, under the SAME testid
+         (the two sites are mutually exclusive, so D23's uniqueness holds). -->
+    @if (!isEmpty()) {
+    <button app-button variant="primary" data-testid="create-group" (click)="goToCreate()">
+      {{ t('groups.create') }}
+    </button>
+    }
+  </header>
+
+  <!-- Dependency-order empty state (REQ-UX-22 / UC-X-01): names what is missing
+       and offers the single primary create action. -->
+  @if (isEmpty()) {
+  <app-empty-state [message]="t('groups.empty')" [description]="t('groups.emptyDescription')">
+    <svg app-empty-state-icon [lucideIcon]="icons.Boxes"></svg>
+    <button
+      app-button
+      app-empty-state-action
+      variant="primary"
+      data-testid="create-group"
+      (click)="goToCreate()"
+    >
+      {{ t('groups.create') }}
+    </button>
+  </app-empty-state>
+  } @else {
+  <!-- The shared filters row (styles/base.css .filter-row) — one definition for
+       all six list screens, and the alignment argument lives with it. -->
+  <div class="filter-row">
+    <!-- Server-side groupType filter (§7.1): sends groupType=[value] and resets paging on
+         change. The field has no testid, so the control keeps its own static one. -->
+    <app-form-field [label]="t('groups.filters.groupType')">
+      <button
+        app-select
+        [value]="list.groupTypeFilter()"
+        [options]="groupTypeOptions()"
+        [placeholder]="t('groups.filters.allTypes')"
+        data-testid="filter-group-type"
+        (valueChange)="list.applyGroupType($event ?? '')"
+      ></button>
+    </app-form-field>
+
+    <!-- Client-side text filter over loaded rows (honest — no server name filter in §7.1). -->
+    <app-form-field [label]="t('groups.filters.text')" [helper]="t('groups.filters.textHelper')">
+      <input
+        app-text-input
+        [(value)]="list.textFilter"
+        [placeholder]="t('groups.filters.textPlaceholder')"
+        data-testid="filter-text"
+      />
+    </app-form-field>
+
+    <div class="filter-row__actions">
+      @if (list.hasActiveFilter()) {
+      <button
+        app-button
+        variant="secondary"
+        data-testid="clear-filters"
+        (click)="list.clearFilters()"
+      >
+        {{ t('groups.filters.clear') }}
+      </button>
+      }
+    </div>
+  </div>
+
+  <!-- UC-INF-29: the load failed, so we hold nothing. The table AND the footer go; the
+       filters stay ABOVE this so a filter value that caused the failure can be changed. -->
+  @if (list.failed()) {
+  <app-list-load-error (retry)="list.load()" />
+  } @else {
+  <table
+    app-data-table
+    [columns]="columns()"
+    [rows]="list.visibleRows()"
+    [rowKey]="rowKey"
+    [loading]="list.loading()"
+    [sort]="list.sort()"
+    [emptyMessage]="t('groups.empty')"
+    rowClickable
+    [rowTo]="rowTo"
+    testidEntity="group"
+    (sortChange)="onSort($event)"
+    (rowClick)="onRowClick($event)"
+  ></table>
+
+  <footer class="group-list__footer">
+    <div class="group-list__status">
+      <span class="group-list__count tabular-nums">
+        {{ t('groups.loadedCount', { count: list.totalLoaded() }) }}
+      </span>
+      <!-- Scope of the client-side sort (UC-INF-09 / D1): gone once the cursor is exhausted. -->
+      @if (list.hasMore()) {
+      <span class="group-list__sort-scope"> {{ t('groups.sortScope') }} </span>
+      }
+    </div>
+    <!-- A failed "Hämta fler" leaves this button and every loaded row where they are: the
+         rows are still valid, so this button IS the retry. -->
+    @if (list.hasMore()) {
+    <button
+      app-button
+      variant="secondary"
+      [loading]="list.loadingMore()"
+      data-testid="load-more"
+      (click)="list.loadMore()"
+    >
+      {{ t('groups.loadMore') }}
+    </button>
+    }
+  </footer>
+  } }
+</div>

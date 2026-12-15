@@ -1,0 +1,42 @@
+<nav [attr.aria-label]="t('shell.primaryNav')" class="sidebar">
+  <ul class="sidebar__list">
+    <!--
+      ── data-testid (D23 / UC-INF-74) ─────────────────────────────────────────────
+      `{instance}-nav-<route name>`: the prefix is NOT decoration, see app-shell.html. Keyed
+      on `item.name`, the stable route handle (the label is localised, a position retargets
+      on reorder); `item.testid` overrides the word where the route name is not the word
+      every other test-id uses (`organisations` → `sidebar-nav-school-units`).
+    -->
+    @for (item of navItems; track item.name) {
+    <li>
+      <a
+        [routerLink]="item.to"
+        class="sidebar__link"
+        routerLinkActive="router-link-active router-link-exact-active"
+        [routerLinkActiveOptions]="linkActive"
+        ariaCurrentWhenActive="page"
+        [attr.data-testid]="instance() + '-nav-' + (item.testid ?? item.name)"
+        (click)="navigate.emit()"
+      >
+        <svg [lucideIcon]="item.icon" class="sidebar__icon" aria-hidden="true"></svg>
+        <span>{{ t(item.labelKey) }}</span>
+      </a>
+    </li>
+    }
+  </ul>
+
+  <!--
+    UC-MON-05 — the provisioning-error badge, BELOW the nav items: a quiet nav badge rather
+    than primary chrome (§6.5). It owns the polling lifecycle (a reference-counted
+    singleton, so two mounted copies cost one timer), and `instance` is threaded through
+    because it is duplicated exactly as the nav items are.
+  -->
+  <app-error-inbox-badge [instance]="instance()" />
+
+  <!--
+    The Skolverket open-data environment: a small settings control pinned to the BOTTOM of the
+    column (its own stylesheet does the pinning). Duplicated with the column, so `instance`
+    is threaded through for its id, as for the badge above.
+  -->
+  <app-skolverket-environment-switcher [instance]="instance()" />
+</nav>

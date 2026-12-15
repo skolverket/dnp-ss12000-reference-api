@@ -7,6 +7,8 @@ import io.vertx.core.json.JsonObject;
 import lombok.*;
 import se.skolverket.service.provisioning.provisioningreferenceapi.common.model.*;
 
+import java.util.Objects;
+
 @Builder
 @Getter
 @Setter
@@ -27,8 +29,8 @@ public class Duty extends DataType {
 
   public static Duty fromBson(JsonObject bson) {
     Duty duty = (Duty) fromBson(new Duty(), bson);
-    duty.person = bson.getJsonObject("person").mapTo(PersonReference.class);
-    duty.dutyAt = bson.getJsonObject("dutyAt").mapTo(OrganisationReference.class);
+    duty.person = Objects.nonNull(bson.getJsonObject("person")) ? bson.getJsonObject("person").mapTo(PersonReference.class):null;
+    duty.dutyAt = Objects.nonNull(bson.getJsonObject("dutyAt")) ? bson.getJsonObject("dutyAt").mapTo(OrganisationReference.class):null;
     duty.dutyRole = bson.getString("dutyRole");
 
     return duty;

@@ -1,0 +1,124 @@
+/* The wrapper div, not the host, is the sidebar's flex item (its `gap` and the quiet state). */
+:host {
+  display: contents;
+}
+
+/*
+ * Nothing to show: no box, and no share of the sidebar's flex `gap`. The element stays
+ * MOUNTED (it owns the poll), it just stops occupying space.
+ */
+.error-inbox--quiet {
+  display: none;
+}
+
+/*
+ * Quiet chrome (REQ-UX-18): the error tokens, at badge weight — not a filled button.
+ * Full width so it reads as part of the nav column rather than as a floating control.
+ */
+.error-inbox__trigger {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  width: 100%;
+  padding: var(--space-2) var(--space-3);
+  border: var(--border-width) solid var(--color-error-border);
+  border-radius: var(--radius-sm);
+  background-color: var(--color-error-bg);
+  color: var(--color-error-text);
+  font-family: inherit;
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-semibold);
+  line-height: var(--line-height-tight);
+  text-align: left;
+  cursor: pointer;
+}
+
+.error-inbox__trigger:hover {
+  border-color: var(--color-error-text);
+}
+
+.error-inbox__icon {
+  width: var(--icon-size-md);
+  height: var(--icon-size-md);
+  flex-shrink: 0;
+}
+
+.error-inbox__word {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.error-inbox__list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* Badge + message, with the record and the timestamp on a quiet second line. */
+.error-inbox__row {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  min-width: 0;
+  font-size: var(--font-size-sm);
+}
+
+.error-inbox__message {
+  color: var(--color-text);
+}
+
+.error-inbox__meta {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-3);
+  min-width: 0;
+  font-size: var(--font-size-xs);
+}
+
+.error-inbox__record {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--color-link);
+}
+
+.error-inbox__record-text,
+.error-inbox__time {
+  color: var(--color-text-muted);
+}
+
+.error-inbox__time {
+  flex-shrink: 0;
+}
+
+.error-inbox__empty,
+.error-inbox__notice {
+  margin: 0;
+  font-size: var(--font-size-sm);
+  color: var(--color-text-muted);
+}
+
+.error-inbox__notice {
+  margin-top: var(--space-4);
+}
+
+/* Same link treatment as the related-logs panel's escape hatch. */
+.error-inbox__view-all {
+  display: inline-block;
+  margin-top: var(--space-4);
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-semibold);
+  color: var(--color-link);
+  text-decoration: none;
+}
+
+.error-inbox__view-all:hover {
+  text-decoration: underline;
+}

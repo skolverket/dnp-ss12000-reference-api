@@ -1,0 +1,40 @@
+.activity-detail__subtitle {
+  margin: var(--space-1) 0 0;
+  font-size: var(--font-size-sm);
+  color: var(--color-text-muted);
+}
+
+/* Chip list: the reference collections (groups, teachers). */
+.activity-detail__chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-4);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.activity-detail__chip {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-2);
+  min-width: 0;
+  font-size: var(--font-size-sm);
+}
+
+/* The Skolverket id itself. Body-coloured and in tabular figures like the metadata
+   ids — it is the value, not a marker, so it must not be dimmed the way the caption
+   below it is. */
+.activity-detail__external-id {
+  color: var(--color-text);
+}
+
+/* UC-ACT-03: the caption under the Skolverket id, saying where the id comes from and
+   that it is not looked up here. Muted, never warning-coloured — an external
+   identifier is the NORMAL and only content of this field, so nothing here is an
+   error state (REQ-UX-06). */
+.activity-detail__external-note {
+  margin: var(--space-2) 0 0;
+  font-size: var(--font-size-sm);
+  color: var(--color-text-muted);
+}

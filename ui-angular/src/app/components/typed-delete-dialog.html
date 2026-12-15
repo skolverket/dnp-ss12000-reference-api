@@ -1,0 +1,27 @@
+<!--
+  data-testid (D23 / UC-INF-74 phase 3): ONE fixed id, `delete-dialog`, from which AppDialog
+  derives `delete-dialog-confirm` / `delete-dialog-cancel` (not bare confirm/cancel: SaveBar
+  owns those). Safe as a fixed name: a closed dialog is absent from the DOM. The input is
+  `delete-confirmation` via FormField's testid.
+-->
+<app-dialog
+  [(open)]="open"
+  [title]="title()"
+  [confirmLabel]="confirmLabel()"
+  [cancelLabel]="cancelLabel()"
+  danger
+  [loading]="loading()"
+  [confirmDisabled]="confirmation() !== matchText()"
+  testid="delete-dialog"
+  (confirm)="confirm.emit()"
+  (cancel)="cancel.emit()"
+>
+  <ng-template>
+    <p class="typed-delete__lead">{{ body() }}</p>
+    <p class="typed-delete__warning">{{ warning() }}</p>
+
+    <app-form-field [label]="inputLabel()" [helper]="helper()" testid="delete-confirmation">
+      <input app-text-input [(value)]="confirmation" [disabled]="loading()" />
+    </app-form-field>
+  </ng-template>
+</app-dialog>

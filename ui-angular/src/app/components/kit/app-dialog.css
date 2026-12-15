@@ -1,0 +1,84 @@
+/* A box-less host: the <dialog> lives in the top layer. */
+:host {
+  display: contents;
+}
+
+/* reka's overlay div is the dialog's ::backdrop. */
+.app-dialog__content::backdrop {
+  background-color: var(--color-scrim);
+  /* prevent-page-scroll-under-modal-dialog: a scroll container that contains its scroll */
+  overflow: hidden;
+  overscroll-behavior: contain;
+}
+
+.app-dialog__content[data-state='open']::backdrop {
+  animation: app-dialog-fade-in var(--motion-duration-fast) var(--motion-easing);
+}
+
+.app-dialog__content {
+  /* Reset the UA dialog box (inset, margin, border, size caps) that reka's div did not have. */
+  inset: auto;
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  border: 0;
+  color: inherit;
+  overscroll-behavior: contain;
+
+  position: fixed;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  z-index: var(--z-overlay);
+  width: min(var(--size-dialog), calc(100vw - var(--space-8)));
+  padding: var(--space-6);
+  border-radius: var(--radius-md);
+  background-color: var(--color-surface);
+  box-shadow: var(--elevation-overlay);
+}
+
+.app-dialog__content[data-state='open'] {
+  animation: app-dialog-in var(--motion-duration-fast) var(--motion-easing);
+}
+
+.app-dialog__title {
+  margin: 0;
+  font-size: var(--font-size-lg);
+  font-weight: var(--font-weight-semibold);
+  line-height: var(--line-height-tight);
+  color: var(--color-text);
+}
+
+.app-dialog__body {
+  margin: var(--space-3) 0 var(--space-6);
+  font-size: var(--font-size-sm);
+  color: var(--color-text-muted);
+}
+
+.app-dialog__actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--space-2);
+}
+
+@keyframes app-dialog-fade-in {
+  from {
+    opacity: 0;
+  }
+
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes app-dialog-in {
+  from {
+    opacity: 0;
+    transform: translate(-50%, -50%) scale(0.96);
+  }
+
+  to {
+    opacity: 1;
+    transform: translate(-50%, -50%) scale(1);
+  }
+}

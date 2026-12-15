@@ -184,3 +184,14 @@ nbdist/
 !.vscode/tasks.json
 !.vscode/launch.json
 !.vscode/extensions.json
+/openapi_ss12000_version2_1_0.yaml
+
+### Built UI assets ###
+# The UI build output belongs in target/classes/webroot/ingest (already ignored via target/).
+# This keeps a stray local copy in the source web root from ever being staged.
+/src/main/resources/webroot/ingest/*
+!/src/main/resources/webroot/ingest/.gitkeep
+
+### Local tool files ###
+.claude/settings.local.json
+node_modules/

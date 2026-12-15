@@ -1,0 +1,106 @@
+<div class="quick-jump">
+  <header class="quick-jump__header">
+    <h1 class="quick-jump__title">{{ t('quickJump.title') }}</h1>
+    <!-- The bound and the honest alternative, ABOVE the box rather than under the results:
+         both are premises of everything below. -->
+    <p class="quick-jump__scope">{{ t('quickJump.lead', { limit: QUICK_JUMP_LIMIT }) }}</p>
+    <p class="quick-jump__scope">{{ t('quickJump.leadPrimarySurface') }}</p>
+  </header>
+
+  <!-- A real <form>, so Enter submits — which is the whole gesture a quick-jump is.
+       DELIBERATELY NOT debounced (UC-PER-01): one settle here fans out to FOUR requests,
+       and the per-type scope lines only make sense against a finished query. The submit is
+       this screen's single primary action (REQ-UX-18). -->
+  <form class="filter-row" (submit)="onSubmit($event)">
+    <app-form-field [label]="t('quickJump.search.label')" [helper]="t('quickJump.search.helper')">
+      <!-- `search-records`, not `search`: a different FUNCTION from the persons list's
+           `search-persons` (D23 asks for the function to be named). -->
+      <input
+        app-text-input
+        [(value)]="jump.query"
+        [placeholder]="t('quickJump.search.placeholder')"
+        data-testid="search-records"
+      />
+    </app-form-field>
+    <div class="filter-row__actions">
+      <button
+        app-button
+        type="submit"
+        variant="primary"
+        [loading]="jump.searching()"
+        data-testid="run-search"
+      >
+        {{ jump.searching() ? t('quickJump.searching') : t('quickJump.submit') }}
+      </button>
+    </div>
+  </form>
+
+  @if (jump.answered()) {
+  <!-- Titled with the query that ACTUALLY ran, not with what the box holds now.
+       `role="status"` so the new results are announced. -->
+  <p class="quick-jump__results-for" role="status" data-testid="results-for">
+    {{ t('quickJump.resultsFor', { query: jump.answered() }) }}
+  </p>
+
+  <!-- Four empty sections read as "the record does not exist". This says what zero
+       actually means here, and repeats the query so the statement is self-contained. -->
+  @if (nothingAnywhere()) {
+  <p class="quick-jump__scope" role="status" data-testid="no-matches-anywhere">
+    {{ t('quickJump.nothingAnywhere', { query: jump.answered() }) }}
+  </p>
+  } @for (group of resultGroups(); track group.key) {
+  <section
+    class="quick-jump__group"
+    [attr.aria-label]="group.title"
+    [attr.data-testid]="group.testid"
+  >
+    <h2 class="quick-jump__group-title">{{ group.title }}</h2>
+    <p class="quick-jump__scope">{{ group.lead }}</p>
+
+    @for (item of group.views; track item.key) {
+    <article class="quick-jump__section" [attr.data-testid]="item.testid">
+      <h3 class="quick-jump__section-title">
+        {{ item.title }}
+        <!-- Icon + label, never colour alone (REQ-UX-17). Absent at zero: the empty notice
+             below already says it. -->
+        @if (item.section.hits.length > 0) {
+        <span app-badge variant="info">
+          <span class="tabular-nums">{{ item.section.hits.length }}</span>
+        </span>
+        }
+      </h3>
+
+      <p class="quick-jump__scope">{{ item.scope }}</p>
+
+      <!-- The read threw, so we hold nothing: this REPLACES the empty state (UC-INF-29).
+           Each notice is a DIFFERENT claim, so each is named. -->
+      @if (item.section.failed) {
+      <p class="quick-jump__notice" role="status" data-testid="load-failed">
+        {{ t('quickJump.failed') }}
+      </p>
+      } @else { @if (item.section.hits.length > 0) {
+      <ul class="quick-jump__hits">
+        <!-- A real record id, so the row is named for the record it shows (D23). -->
+        @for (hit of item.section.hits; track hit.testid) {
+        <li class="quick-jump__hit" [attr.data-testid]="hit.testid">
+          <a class="quick-jump__link" [routerLink]="hit.to" data-testid="open-record"
+            >{{ hit.label }}</a
+          >
+          @if (hit.meta) {
+          <span class="quick-jump__hit-meta">{{ hit.meta }}</span>
+          }
+        </li>
+        }
+      </ul>
+      } @else {
+      <p class="quick-jump__notice" data-testid="no-matches">{{ item.empty }}</p>
+      }
+      <!-- Only when a pageToken proved more records exist. -->
+      @if (item.section.truncated) {
+      <p class="quick-jump__notice" role="status" data-testid="bound-notice">{{ item.bound }}</p>
+      } }
+    </article>
+    }
+  </section>
+  } }
+</div>

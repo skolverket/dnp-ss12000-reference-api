@@ -136,12 +136,112 @@ class PersonsServiceVerticleTest extends ProvisioningReferenceApiAbstractTest {
 
 
   @Test
+  @DisplayName("Validation - Bad request - No school year for SP")
+  @Timeout(value = 10, timeUnit = TimeUnit.SECONDS)
+  void badRequestNoSchoolYearSp(Vertx vertx, VertxTestContext testContext) {
+    Person person = validPerson();
+    person.setEnrolments( List.of(new Enrolment(
+      new SchoolUnitReference(UUID.randomUUID().toString(), null), null, "SP",
+      false, null,
+      new ObjectReference(UUID.randomUUID().toString(), "programme_name"),
+      "Additional information regarding the education")
+    ));
+    WebClient client = WebClient.create(vertx);
+    client.post(port, "localhost", "/")
+      .sendJsonObject(new JsonObject().put("persons", new JsonArray().add(person.toJson())))
+      .onComplete(
+        testContext.succeeding(bufferHttpResponse ->
+          testContext.verify(() -> {
+            assertEquals(400, bufferHttpResponse.statusCode());
+            testContext.completeNow();
+          })
+        )
+      );
+  }
+
+
+  @Test
+  @DisplayName("Validation - Bad request - No school year for SAM")
+  @Timeout(value = 10, timeUnit = TimeUnit.SECONDS)
+  void badRequestNoSchoolYearSam(Vertx vertx, VertxTestContext testContext) {
+    Person person = validPerson();
+    person.setEnrolments( List.of(new Enrolment(
+      new SchoolUnitReference(UUID.randomUUID().toString(), null), null, "SAM",
+      false, null,
+      new ObjectReference(UUID.randomUUID().toString(), "programme_name"),
+      "Additional information regarding the education")
+    ));
+    WebClient client = WebClient.create(vertx);
+    client.post(port, "localhost", "/")
+      .sendJsonObject(new JsonObject().put("persons", new JsonArray().add(person.toJson())))
+      .onComplete(
+        testContext.succeeding(bufferHttpResponse ->
+          testContext.verify(() -> {
+            assertEquals(400, bufferHttpResponse.statusCode());
+            testContext.completeNow();
+          })
+        )
+      );
+  }
+
+
+  @Test
+  @DisplayName("Validation - Bad request - School year 0 for GR")
+  @Timeout(value = 10, timeUnit = TimeUnit.SECONDS)
+  void badRequestSchoolYearZero(Vertx vertx, VertxTestContext testContext) {
+    Person person = validPerson();
+    person.setEnrolments( List.of(new Enrolment(
+      new SchoolUnitReference(UUID.randomUUID().toString(), null), 0, "GR",
+      false, null,
+      new ObjectReference(UUID.randomUUID().toString(), "programme_name"),
+      "Additional information regarding the education")
+    ));
+    WebClient client = WebClient.create(vertx);
+    client.post(port, "localhost", "/")
+      .sendJsonObject(new JsonObject().put("persons", new JsonArray().add(person.toJson())))
+      .onComplete(
+        testContext.succeeding(bufferHttpResponse ->
+          testContext.verify(() -> {
+            assertEquals(400, bufferHttpResponse.statusCode());
+            testContext.completeNow();
+          })
+        )
+      );
+  }
+
+
+  @Test
   @DisplayName("Validation - Bad request - No educationCode year for GY")
   @Timeout(value = 10, timeUnit = TimeUnit.SECONDS)
   void badRequestNoEducationCode(Vertx vertx, VertxTestContext testContext) {
     Person person = validPerson();
     person.setEnrolments( List.of(new Enrolment(
       new SchoolUnitReference(UUID.randomUUID().toString(), null), null, "GY",
+      false, null,
+      new ObjectReference(UUID.randomUUID().toString(), "programme_name"),
+      "Additional information regarding the education")
+    ));
+    WebClient client = WebClient.create(vertx);
+    client.post(port, "localhost", "/")
+      .sendJsonObject(new JsonObject().put("persons", new JsonArray().add(person.toJson())))
+      .onComplete(
+        testContext.succeeding(bufferHttpResponse ->
+          testContext.verify(() -> {
+            assertEquals(400, bufferHttpResponse.statusCode());
+            testContext.completeNow();
+          })
+        )
+      );
+  }
+
+
+  @Test
+  @DisplayName("Validation - Bad request - No educationCode year for VUXGY")
+  @Timeout(value = 10, timeUnit = TimeUnit.SECONDS)
+  void badRequestNoEducationCodeVuxgy(Vertx vertx, VertxTestContext testContext) {
+    Person person = validPerson();
+    person.setEnrolments( List.of(new Enrolment(
+      new SchoolUnitReference(UUID.randomUUID().toString(), null), null, "VUXGY",
       false, null,
       new ObjectReference(UUID.randomUUID().toString(), "programme_name"),
       "Additional information regarding the education")

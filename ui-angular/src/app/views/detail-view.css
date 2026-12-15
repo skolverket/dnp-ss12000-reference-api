@@ -1,0 +1,185 @@
+/* Rules the detail pages share. Each page lists this file before its own stylesheet
+   (`styleUrls`), so a rule in the page file still wins. */
+
+:host {
+  display: block;
+}
+
+.org-detail,
+.person-detail,
+.group-detail,
+.duty-detail,
+.activity-detail {
+  padding: var(--space-8);
+  max-width: 75ch;
+}
+
+.org-detail__skeleton,
+.person-detail__skeleton,
+.group-detail__skeleton,
+.duty-detail__skeleton,
+.activity-detail__skeleton {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.org-detail__skeleton-title,
+.person-detail__skeleton-title,
+.group-detail__skeleton-title,
+.duty-detail__skeleton-title,
+.activity-detail__skeleton-title {
+  max-width: 40%;
+  height: var(--font-size-xl);
+}
+
+.org-detail__header,
+.person-detail__header,
+.group-detail__header,
+.duty-detail__header,
+.activity-detail__header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-4);
+  margin-bottom: var(--space-8);
+}
+
+.org-detail__actions,
+.person-detail__actions,
+.group-detail__actions,
+.duty-detail__actions,
+.activity-detail__actions {
+  display: flex;
+  gap: var(--space-2);
+  flex-shrink: 0;
+}
+
+.org-detail__title,
+.person-detail__title,
+.group-detail__title,
+.duty-detail__title,
+.activity-detail__title {
+  margin: 0;
+  font-size: var(--font-size-xl);
+  font-weight: var(--font-weight-semibold);
+  line-height: var(--line-height-tight);
+  color: var(--color-text);
+}
+
+.person-detail__section,
+.group-detail__section,
+.duty-detail__section,
+.activity-detail__section {
+  border-top: var(--border-width) solid var(--color-border);
+  padding-top: var(--space-6);
+  margin-bottom: var(--space-6);
+}
+
+/* A quiet degraded-lookup notice (on the organisation page: the duties panel's,
+   UC-ORG-05). It sits between two panels, so it carries the panels' own bottom margin
+   rather than a border of its own. */
+.org-detail__notice,
+.duty-detail__notice,
+.activity-detail__notice {
+  margin: 0 0 var(--space-6);
+  font-size: var(--font-size-sm);
+  color: var(--color-text-muted);
+}
+
+.org-detail__section-title,
+.person-detail__section-title,
+.group-detail__section-title,
+.duty-detail__section-title,
+.activity-detail__section-title {
+  margin: 0 0 var(--space-4);
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-semibold);
+  color: var(--color-text-muted);
+}
+
+/* Name + quiet disambiguator on one baseline, the same shape as a roster row. */
+.duty-detail__reference,
+.activity-detail__reference {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-3);
+  min-width: 0;
+  font-size: var(--font-size-sm);
+}
+
+/* Placeholder for a name the lookup has not resolved yet: sized like a short name
+   so the row does not jump when the real one arrives. */
+.duty-detail__name-skeleton,
+.activity-detail__name-skeleton {
+  width: 16ch;
+}
+
+/* An unresolvable reference: quiet, but clearly not part of the name (or of the masked
+   civicNo beside it on the duty page). */
+.duty-detail__missing,
+.activity-detail__missing {
+  font-size: var(--font-size-xs);
+  color: var(--color-warning-text);
+}
+
+.person-detail__link,
+.group-detail__link,
+.duty-detail__link,
+.activity-detail__link {
+  color: var(--color-link);
+  font-weight: var(--font-weight-semibold);
+  text-decoration: none;
+}
+
+.person-detail__link:hover,
+.group-detail__link:hover,
+.duty-detail__link:hover,
+.activity-detail__link:hover {
+  text-decoration: underline;
+}
+
+.person-detail__empty,
+.group-detail__empty,
+.duty-detail__empty,
+.activity-detail__empty {
+  margin: 0;
+  font-size: var(--font-size-sm);
+  color: var(--color-text-muted);
+}
+
+.org-detail__grid,
+.group-detail__grid,
+.duty-detail__grid,
+.activity-detail__grid {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  margin: 0;
+}
+
+.org-detail__row,
+.group-detail__row,
+.duty-detail__row,
+.activity-detail__row {
+  display: grid;
+  grid-template-columns: 12rem 1fr;
+  gap: var(--space-4);
+}
+
+.org-detail__term,
+.group-detail__term,
+.duty-detail__term,
+.activity-detail__term {
+  font-size: var(--font-size-sm);
+  color: var(--color-text-muted);
+}
+
+.org-detail__def,
+.group-detail__def,
+.duty-detail__def,
+.activity-detail__def {
+  margin: 0;
+  font-size: var(--font-size-sm);
+  color: var(--color-text);
+}

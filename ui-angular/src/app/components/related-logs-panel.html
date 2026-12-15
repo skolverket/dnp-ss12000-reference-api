@@ -1,0 +1,46 @@
+<!--
+  data-testid (D23 / UC-INF-74 phase 4a): FIXED names — at most ONE of this panel is on a
+  screen. `log-row` is BARE and repeated: a LogEntry has no identity, and suffixing the
+  load index would be a forbidden generated index. Reach row n with
+  querySelectorAll('[data-testid="log-row"]')[n].
+-->
+<details class="related-logs" open data-testid="related-logs">
+  <summary class="related-logs__summary">{{ t('logs.related.title') }}</summary>
+
+  <!-- Loading: content-shaped skeleton (REQ-UX-20), never an empty state. -->
+  @if (loading()) {
+  <app-skeleton class="related-logs__skeleton" [lines]="2" />
+  } @else if (failed()) {
+  <!-- Degraded read: the quiet notice REPLACES the empty state. -->
+  <p class="related-logs__notice" role="status">{{ t('logs.related.failed') }}</p>
+  } @else { @if (rows().length) {
+  <ul class="related-logs__list">
+    @for (row of rows(); track row.key) {
+    <li class="related-logs__row" data-testid="log-row">
+      <!-- REQ-UX-17: the semantic token arrives WITH an icon and a word. -->
+      <span app-badge [variant]="badgeVariant(row.entry.severityLevel)">
+        {{ severityLabel(row.entry.severityLevel) }}
+      </span>
+      <span class="related-logs__message" [title]="row.entry.message">
+        {{ row.entry.message }}
+      </span>
+      <span class="related-logs__time tabular-nums">{{ timeText(row.entry) }}</span>
+    </li>
+    }
+  </ul>
+  } @else {
+  <p class="related-logs__empty">{{ emptyMessage() }}</p>
+  }
+
+  <!-- The scan's honest scope while older pages exist; the link below is where to act on it. -->
+  @if (truncated()) {
+  <p class="related-logs__notice" role="status">
+    {{ t('logs.related.scanScope', { count: scanned() }) }}
+  </p>
+  } }
+
+  <!-- REQ-REL-03's "view all in Monitoring" link, in EVERY state. No ?tab=: logs is the default. -->
+  <a class="related-logs__link" [routerLink]="['/monitoring']" data-testid="related-logs-view-all">
+    {{ t('logs.related.viewAll') }}
+  </a>
+</details>

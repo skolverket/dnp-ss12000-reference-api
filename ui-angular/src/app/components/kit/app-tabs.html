@@ -1,0 +1,43 @@
+<div
+  role="tablist"
+  class="app-tabs__list"
+  aria-orientation="horizontal"
+  [attr.aria-label]="ariaLabel() ?? null"
+>
+  @for (tab of tabs(); track tab.value; let index = $index) {
+  <button
+    #trigger
+    type="button"
+    role="tab"
+    class="app-tabs__trigger"
+    data-orientation="horizontal"
+    [id]="triggerId(tab)"
+    [attr.aria-controls]="contentId(tab)"
+    [attr.aria-selected]="tab.value === value() ? 'true' : 'false'"
+    [attr.data-state]="tab.value === value() ? 'active' : 'inactive'"
+    [attr.tabindex]="isTabStop(tab, index) ? 0 : -1"
+    [attr.data-testid]="tab.testid ?? null"
+    (click)="value.set(tab.value)"
+    (focus)="value.set(tab.value)"
+    (keydown)="onKeydown($event)"
+  >
+    {{ tab.label }}
+  </button>
+  }
+</div>
+@for (tab of tabs(); track tab.value) {
+<div
+  role="tabpanel"
+  class="app-tabs__content"
+  tabindex="0"
+  data-orientation="horizontal"
+  [id]="contentId(tab)"
+  [attr.aria-labelledby]="triggerId(tab)"
+  [attr.data-state]="tab.value === value() ? 'active' : 'inactive'"
+  [hidden]="tab.value !== value()"
+>
+  @if (tab.value === value()) {
+  <ng-container [ngTemplateOutlet]="panelFor(tab)" />
+  }
+</div>
+}

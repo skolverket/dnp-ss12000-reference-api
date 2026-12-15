@@ -1,0 +1,114 @@
+:host {
+  display: block;
+}
+
+.quick-jump {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-6);
+  padding: var(--space-8);
+}
+
+.quick-jump__header {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  max-width: 70ch;
+}
+
+.quick-jump__title {
+  margin: 0;
+  font-size: var(--font-size-xl);
+  font-weight: var(--font-weight-semibold);
+  line-height: var(--line-height-tight);
+  color: var(--color-text);
+}
+
+/* The one quiet-prose treatment, shared by the lead, every group lead, every scope line
+   and every notice — they are all the same kind of statement and must not compete. The
+   same rule dashboard-view.ts's `.dashboard__scope` states. */
+.quick-jump__scope,
+.quick-jump__notice,
+.quick-jump__results-for {
+  margin: 0;
+  max-width: 80ch;
+  font-size: var(--font-size-sm);
+  color: var(--color-text-muted);
+}
+
+.quick-jump__results-for {
+  color: var(--color-text);
+  font-weight: var(--font-weight-semibold);
+}
+
+.quick-jump__group,
+.quick-jump__section {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.quick-jump__group {
+  gap: var(--space-4);
+}
+
+.quick-jump__group-title {
+  margin: 0;
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-semibold);
+  color: var(--color-text-muted);
+}
+
+/* Hairline-ruled sections, the same stack metrics as the dashboard's checks and the
+   relation panels (REQ-UX-16). */
+.quick-jump__section {
+  border-top: var(--border-width) solid var(--color-border);
+  padding-top: var(--space-4);
+}
+
+.quick-jump__section-title {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  margin: 0;
+  font-size: var(--font-size-md);
+  font-weight: var(--font-weight-semibold);
+  color: var(--color-text);
+}
+
+.quick-jump__hits {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.quick-jump__hit {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-3);
+  min-width: 0;
+  font-size: var(--font-size-sm);
+}
+
+.quick-jump__link {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--color-link);
+  font-weight: var(--font-weight-semibold);
+  text-decoration: none;
+}
+
+.quick-jump__link:hover {
+  text-decoration: underline;
+}
+
+.quick-jump__hit-meta {
+  flex-shrink: 0;
+  font-size: var(--font-size-xs);
+  color: var(--color-text-muted);
+}

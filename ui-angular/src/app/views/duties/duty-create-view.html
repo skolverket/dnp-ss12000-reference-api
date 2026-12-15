@@ -1,0 +1,115 @@
+<div class="duty-create">
+  <header class="duty-create__header">
+    <h1 class="duty-create__title">{{ t('duties.createForm.title') }}</h1>
+  </header>
+
+  <!-- Enter-to-submit via the native form submit handler (REQ-UX-07/21).
+       `duty-form` (D23 / UC-INF-74 phase 2a): the SAME id on the edit form. Field ids are
+       the wire field keys in kebab-case (`dutyAt` → `duty-at`). -->
+  <form class="duty-create__form" novalidate data-testid="duty-form" (submit)="onSubmit($event)">
+    <!-- dutyAt: the canonical searchable ReferencePicker (UC-X-01, REQ-VAL-03). The
+         dependency-order empty state lives inside the picker. -->
+    <app-form-field
+      [label]="t('duties.createForm.dutyAt')"
+      required
+      testid="duty-at"
+      [error]="shownError('dutyAt', dutyAtError())"
+    >
+      <app-reference-picker
+        [value]="dutyAtId()"
+        [source]="orgSource"
+        [placeholder]="t('duties.createForm.dutyAtPlaceholder')"
+        (valueChange)="setDutyAt($event)"
+      />
+    </app-form-field>
+
+    <app-form-field
+      [label]="t('duties.createForm.dutyRole')"
+      required
+      testid="duty-role"
+      [error]="shownError('dutyRole', dutyRoleError())"
+    >
+      <button
+        app-select
+        [value]="dutyRole()"
+        (valueChange)="setDutyRole($event)"
+        [options]="dutyRoleOptions()"
+        [placeholder]="t('duties.createForm.dutyRolePlaceholder')"
+      ></button>
+    </app-form-field>
+
+    <!-- person: REQUIRED by duty.schema.json (C9), validated exactly like `dutyAt`. The
+         picker's OWN clear control is how a mis-pick is corrected. -->
+    <app-form-field
+      [label]="t('duties.createForm.person')"
+      required
+      testid="person"
+      [helper]="t('duties.createForm.personHelper')"
+      [error]="shownError('person', personError())"
+    >
+      <app-reference-picker
+        [value]="personId()"
+        [source]="peopleSource"
+        [placeholder]="t('duties.createForm.personPlaceholder')"
+        (valueChange)="setPerson($event)"
+      />
+    </app-form-field>
+
+    <!-- Soft, NON-blocking: the picked person has an active enrolment (student OR staff). -->
+    @if (personEnrolled()) {
+    <p class="duty-create__warning" role="status" data-testid="person-enrolled-warning">
+      <svg
+        [lucideIcon]="icons.TriangleAlert"
+        class="duty-create__warning-icon"
+        aria-hidden="true"
+      ></svg>
+      <span>{{ t('duties.personEnrolled') }}</span>
+    </p>
+    }
+
+    <!-- Advanced disclosure (REQ-UX-01): collapsed by default; the id override. -->
+    <details class="duty-create__advanced" [open]="advancedOpen()">
+      <summary
+        class="duty-create__advanced-summary"
+        data-testid="toggle-advanced"
+        (click)="toggleAdvanced($event)"
+      >
+        {{ t('duties.createForm.advanced') }}
+      </summary>
+      <div class="duty-create__advanced-body">
+        <app-form-field
+          [label]="t('duties.createForm.id')"
+          [helper]="t('duties.createForm.idHelper')"
+          testid="record-id"
+          [error]="shownError('id', idError())"
+        >
+          <input app-text-input [(value)]="id" class="tabular-nums" (blur)="touch('id')" />
+        </app-form-field>
+      </div>
+    </details>
+
+    <!-- Sticky save bar (REQ-UX-15/21): Save is type="submit", so click AND Enter fire the
+         form's (submit) exactly once — no (save) binding, which would double-submit. -->
+    <app-save-bar
+      [saveDisabled]="submitAttempted() && !isValid()"
+      [loading]="saving()"
+      [error]="formError() || undefined"
+      (cancel)="goToList()"
+    />
+  </form>
+
+  <!-- Dirty-state leave confirmation (REQ-UX-11). `danger` confirm: the SaveBar's Save is
+       the screen's ONE primary (REQ-UX-18). -->
+  <app-dialog
+    [(open)]="leaveGuard.dialogOpen"
+    [title]="t('duties.leaveConfirm.title')"
+    [confirmLabel]="t('duties.leaveConfirm.confirm')"
+    [cancelLabel]="t('duties.leaveConfirm.cancel')"
+    danger
+    testid="leave-dialog"
+    (confirm)="leaveGuard.onConfirm()"
+    (cancel)="leaveGuard.onCancel()"
+  >
+    <ng-template>{{ t('duties.leaveConfirm.body') }}</ng-template>
+  </app-dialog>
+</div>

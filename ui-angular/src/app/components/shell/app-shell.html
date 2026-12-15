@@ -1,0 +1,75 @@
+<div class="shell">
+  <!--
+    ══ data-testid (D23 / UC-INF-74) — THE DUPLICATED SIDEBAR ═══════════════════════════
+    <app-sidebar> is rendered TWICE below (the persistent desktop <aside> and the mobile
+    overlay drawer) and BOTH ARE IN THE DOM AT THE SAME TIME, at every width; only their CSS
+    differs. Neither is ever @if-ed away: the drawer has to animate and the column has to
+    survive a resize. So every id under the nav column is prefixed with WHICH copy rendered
+    it (`instance`, the NavInstance union in ./nav.ts): `sidebar-nav-persons` on the desktop
+    copy, `drawer-nav-persons` on the mobile one, threaded on into ErrorInboxBadge too. A
+    bare id would resolve to two elements and break a strict `getByTestId`.
+
+    The two <aside> ids (`sidebar`, `nav-drawer`) name the elements themselves and were
+    never duplicated. The rule is pinned in app-shell.spec.ts by a count over every id.
+  -->
+  <a
+    [href]="'#' + mainId"
+    class="shell__skip-link"
+    data-testid="skip-to-content"
+    (click)="skipToMain($event)"
+  >
+    {{ t('shell.skipToContent') }}
+  </a>
+
+  <header class="shell__header">
+    <button
+      type="button"
+      class="shell__menu-btn"
+      [attr.aria-label]="t('shell.toggleNav')"
+      [attr.aria-expanded]="drawerOpen()"
+      data-testid="toggle-nav"
+      (click)="drawerOpen.set(!drawerOpen())"
+    >
+      <svg [lucideIcon]="icons.Menu" class="shell__menu-icon" aria-hidden="true"></svg>
+    </button>
+  </header>
+
+  <!-- Persistent sidebar (desktop). Its ids are all `sidebar-*`. -->
+  <aside class="shell__aside" data-testid="sidebar">
+    <app-sidebar instance="sidebar" />
+  </aside>
+
+  <!-- Overlay drawer (below tablet), same token motion as the kit (REQ-UX-20). -->
+  @if (drawerOpen()) {
+  <!-- Pointer-only dismiss; Escape and navigation close it from the keyboard. -->
+  <!-- eslint-disable-next-line @angular-eslint/template/click-events-have-key-events, @angular-eslint/template/interactive-supports-focus -->
+  <div class="shell__scrim" (click)="drawerOpen.set(false)"></div>
+  }
+  <aside class="shell__drawer" [class.shell__drawer--open]="drawerOpen()" data-testid="nav-drawer">
+    <app-sidebar instance="drawer" (navigate)="drawerOpen.set(false)" />
+  </aside>
+
+  <div class="shell__content">
+    <!--
+      The theme and language switchers: in .shell__content because it is rendered exactly
+      once and exists in both layouts (the sidebar column is rendered twice, and
+      .shell__header is display:none on desktop). OUTSIDE <main>: chrome, not the record on
+      screen, so not inside the landmark the skip link targets.
+    -->
+    <div class="shell__utility">
+      <app-theme-switcher />
+      <app-language-switcher />
+    </div>
+    <app-breadcrumbs />
+    <main #main [id]="mainId" class="shell__main" tabindex="-1">
+      <router-outlet />
+    </main>
+  </div>
+
+  <!--
+    Toast layer (UC-INF-23): the shell is the only component rendered on every route, so one
+    host here covers every screen. OUTSIDE <main>, so a toast survives a route swap and is
+    not inside the landmark the skip link targets.
+  -->
+  <app-toast-host />
+</div>

@@ -1,0 +1,86 @@
+/* Rules the activity create and edit pages share, on top of ../form-view.css. */
+
+/* The picked rows of a multi-reference editor (the UC-GRP-03 roster shape). The
+   `group-create` selectors are the group create form's member list, which loads this file. */
+.group-create__rows,
+.activity-create__rows,
+.activity-edit__rows {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin: var(--space-2) 0 0;
+  padding: 0;
+  list-style: none;
+  font-size: var(--font-size-sm);
+}
+
+.group-create__row,
+.activity-create__row,
+.activity-edit__row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.group-create__row-label,
+.activity-create__row-label,
+.activity-edit__row-label {
+  min-width: 0;
+  color: var(--color-text);
+}
+
+.group-create__row-remove,
+.activity-create__row-remove,
+.activity-edit__row-remove {
+  margin-inline-start: auto;
+}
+
+/* UC-INF-10 — the "your picks were discarded" notice. WARNING tokens, deliberately louder
+   than the muted `__notice` and deliberately not the error tokens (REQ-UX-17): nothing
+   failed and the user made no mistake, but a required list was emptied for them and they must
+   see it. Same treatment and same reasoning as `legacy-notice`; `flex-start` because the body
+   runs to up to three lines. */
+.activity-create__scope-notice,
+.activity-edit__scope-notice,
+.activity-create__warning,
+.activity-edit__warning {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-2);
+  margin: var(--space-2) 0 0;
+  padding: var(--space-3);
+  border: var(--border-width) solid var(--color-warning-border);
+  border-radius: var(--radius-sm);
+  background-color: var(--color-warning-bg);
+  font-size: var(--font-size-sm);
+  line-height: var(--line-height-normal);
+  color: var(--color-warning-text);
+}
+
+.activity-create__scope-body,
+.activity-edit__scope-body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.activity-create__scope-body p,
+.activity-edit__scope-body p {
+  margin: 0;
+}
+
+.activity-create__scope-icon,
+.activity-edit__scope-icon {
+  flex-shrink: 0;
+  width: var(--icon-size-sm);
+  height: var(--icon-size-sm);
+}
+
+/* Quiet duplicate / degraded-lookup notice — a statement, never an error (REQ-UX-06). */
+.group-create__notice,
+.activity-create__notice,
+.activity-edit__notice {
+  margin: var(--space-1) 0 0;
+  font-size: var(--font-size-sm);
+  color: var(--color-text-muted);
+}

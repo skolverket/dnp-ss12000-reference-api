@@ -13,7 +13,7 @@
         "number",
         "null"
       ],
-      "minimum": 0,
+      "minimum": 1,
       "maximum": 10
     },
     "schoolType": {
@@ -47,7 +47,7 @@
       "if": {
         "properties": {
           "schoolType": {
-            "const": "GY"
+            "enum": [ "GY", "VUXGY" ]
           }
         }
       },
@@ -65,7 +65,7 @@
       "if": {
         "properties": {
           "schoolType": {
-            "const": "GR"
+            "enum": [ "GR", "SP", "SAM" ]
           }
         }
       },
@@ -73,9 +73,7 @@
         "required": [ "schoolYear" ],
         "properties": {
           "schoolYear": {
-            "type": "number",
-            "minimum": 0,
-            "maximum": 10
+            "type": "number"
           }
         }
       }

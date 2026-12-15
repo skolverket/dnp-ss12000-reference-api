@@ -1,0 +1,11 @@
+<div class="empty-state">
+  @if (icon()) {
+  <span class="empty-state__icon"><ng-content select="[app-empty-state-icon]" /></span>
+  }
+  <p class="empty-state__message">{{ message() }}</p>
+  @if (description()) {
+  <p class="empty-state__description">{{ description() }}</p>
+  } @if (action()) {
+  <div class="empty-state__action"><ng-content select="[app-empty-state-action]" /></div>
+  }
+</div>

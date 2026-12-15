@@ -1,0 +1,42 @@
+/* The Vue root div is kept in the template; with no host box it sticks to the form as before. */
+:host {
+  display: contents;
+}
+
+.save-bar {
+  position: sticky;
+  bottom: 0;
+  z-index: var(--z-overlay);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  margin-top: var(--space-8);
+  padding: var(--space-4) 0;
+  border-top: var(--border-width) solid var(--color-border);
+  background-color: var(--color-surface);
+}
+
+.save-bar__error {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin: 0;
+  padding: var(--space-3);
+  border: var(--border-width) solid var(--color-error-border);
+  border-radius: var(--radius-sm);
+  background-color: var(--color-error-bg);
+  font-size: var(--font-size-sm);
+  color: var(--color-error-text);
+}
+
+.save-bar__error-icon {
+  width: var(--icon-size-sm);
+  height: var(--icon-size-sm);
+  flex-shrink: 0;
+}
+
+.save-bar__actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--space-2);
+}

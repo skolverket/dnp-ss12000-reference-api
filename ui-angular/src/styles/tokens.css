@@ -1,0 +1,250 @@
+/*
+ * Design tokens — the SINGLE source of truth for all visual values.
+ * Ref: REQ-UX-14 (tokens), REQ-UX-16 (type), REQ-UX-17 (color).
+ *
+ * No component may hard-code a hex, spacing, radius, shadow, or type value.
+ * Components reference these via var(--…) only.
+ *
+ * Color contrast: every "text/border on background" pair below is chosen to
+ * meet WCAG AA (>= 4.5:1 for body text, >= 3:1 for large text/UI borders)
+ * against the surface it is used on (REQ-UX-17).
+ *
+ * This block is the LIGHT theme. The dark theme follows it and overrides only
+ * the color tokens.
+ */
+
+:root {
+  color-scheme: light;
+
+  /* --- Neutral gray ramp (9 steps, 50 -> 900) --- */
+  --color-gray-50: #f8f9fa;
+  --color-gray-100: #f1f3f5;
+  --color-gray-200: #e9ecef;
+  --color-gray-300: #dee2e6;
+  --color-gray-400: #ced4da;
+  --color-gray-500: #adb5bd;
+  --color-gray-600: #868e96;
+  --color-gray-700: #495057;
+  --color-gray-800: #343a40;
+  --color-gray-900: #212529;
+
+  /* --- Brand hue (interactive: links, primary buttons, focus rings) --- */
+  --color-brand-50: #e7f0fb;
+  --color-brand-100: #cfe0f6;
+  --color-brand-500: #1c6fd6; /* on white: 4.9:1 -> AA body */
+  --color-brand-600: #155bb0; /* on white: 6.6:1 */
+  --color-brand-700: #114a90;
+
+  /* --- Semantic hues: each has text, border and low-saturation bg tint --- */
+  /* error */
+  --color-error-text: #b42318; /* on white: 6.0:1 */
+  --color-error-border: #d98077;
+  --color-error-bg: #fdf1f0;
+  /* warning */
+  --color-warning-text: #8a5a00; /* on white: 5.3:1 */
+  --color-warning-border: #d9a94d;
+  --color-warning-bg: #fdf6e9;
+  /* info */
+  --color-info-text: #155bb0; /* on white: 6.6:1 */
+  --color-info-border: #86b0e0;
+  --color-info-bg: #eef4fc;
+  /* success */
+  --color-success-text: #1f7a3d; /* on white: 4.8:1 */
+  --color-success-border: #74b98c;
+  --color-success-bg: #eef8f1;
+
+  /* --- Semantic surface / text aliases (built from ramp) --- */
+  --color-surface: #ffffff;
+  --color-surface-muted: var(--color-gray-50);
+  --color-border: var(--color-gray-300);
+  --color-text: var(--color-gray-900); /* on white: 16.1:1 */
+  --color-text-muted: var(--color-gray-700); /* on white: 8.6:1 */
+  --color-text-inverse: #ffffff;
+  --color-link: var(--color-brand-600);
+  --color-focus-ring: var(--color-brand-500);
+
+  /* --- Spacing scale (4px base) --- */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-6: 24px;
+  --space-8: 32px;
+  --space-12: 48px;
+
+  /* --- Radius (2 steps) --- */
+  --radius-sm: 4px; /* controls */
+  --radius-md: 8px; /* cards */
+
+  /* --- Elevation (3 levels) --- */
+  --elevation-flat: none;
+  --elevation-card: 0 1px 2px rgba(33, 37, 41, 0.06), 0 1px 3px rgba(33, 37, 41, 0.1);
+  --elevation-overlay: 0 4px 12px rgba(33, 37, 41, 0.12), 0 12px 28px rgba(33, 37, 41, 0.18);
+
+  /* --- Motion --- */
+  --motion-duration-fast: 150ms;
+  --motion-duration: 200ms;
+  --motion-easing: ease;
+
+  /* --- Borders & focus ring (REQ-UX-07/18) --- */
+  --border-width: 1px; /* hairline rules */
+  --focus-ring-width: 2px;
+  --focus-ring-offset: 2px;
+
+  /* --- Icon sizes (REQ-UX-19: one set, 20/24 grid; sm for inline/dense) --- */
+  --icon-size-sm: 16px;
+  --icon-size-md: 20px;
+
+  /* --- Overlay scrim & stacking --- */
+  --color-scrim: rgba(33, 37, 41, 0.4);
+  --z-overlay: 100;
+  --z-toast: 200;
+
+  /* --- Component sizes (kit) --- */
+  --size-dialog: 480px;
+  --size-drawer: 420px;
+  --size-toast: 360px;
+  --size-sidebar: 240px; /* app-shell left-nav width (UC-INF-04) */
+
+  /*
+   * Responsive breakpoint (REQ-UX-03). Documented here as the single source of
+   * truth, but CSS `@media` cannot consume `var()`, so the literal 768px is
+   * repeated verbatim in the one place it is needed (AppShell.vue media query).
+   */
+  --breakpoint-tablet: 768px;
+
+  /* --- Typography --- */
+  --font-family-ui:
+    system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif, 'Apple Color Emoji',
+    'Segoe UI Emoji';
+
+  /* type scale (12/14/16/20/28) */
+  --font-size-xs: 12px;
+  --font-size-sm: 14px;
+  --font-size-md: 16px;
+  --font-size-lg: 20px;
+  --font-size-xl: 28px;
+
+  /* weights (2 only) */
+  --font-weight-regular: 400;
+  --font-weight-semibold: 600;
+
+  --line-height-tight: 1.25;
+  --line-height-normal: 1.5;
+}
+
+/*
+ * Dark theme. Applies when the OS asks for dark and the user has not forced
+ * light, or when the user has forced dark. `data-theme` on <html> is written
+ * only for an explicit choice (src/theme/index.ts); with no attribute the media
+ * query decides, so "follow the system" also tracks an OS switch live.
+ *
+ * ⚠ The two blocks below must stay IDENTICAL. CSS cannot OR a media query with
+ * an attribute selector, so the palette is written twice;
+ * tests/ThemeSwitcher.spec.ts fails if they drift apart.
+ *
+ * Each ramp is MIRRORED rather than re-designed: step N sits as far from the
+ * dark surface as it did from the white one. Components that use raw ramp steps
+ * (an active nav item is brand-700 on brand-50, a skeleton is gray-200) therefore
+ * keep their meaning without being edited. --color-text-inverse becomes dark,
+ * because brand-600 / error-text are now light fills.
+ *
+ * Contrast, on --color-surface #15181b: text 15.0:1, text-muted 9.2:1, link
+ * 7.6:1, focus ring 5.7:1, each semantic text >= 7.4:1 (also on its own -bg
+ * tint). Primary button 7.6:1, danger button 7.8:1, active nav item 8.5:1.
+ */
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']) {
+    color-scheme: dark;
+
+    --color-gray-50: #1b1f23;
+    --color-gray-100: #23282d;
+    --color-gray-200: #2c3237;
+    --color-gray-300: #3d444b;
+    --color-gray-400: #4f575f;
+    --color-gray-500: #6c757e;
+    --color-gray-600: #8f98a1;
+    --color-gray-700: #b3bbc3;
+    --color-gray-800: #d2d7dc;
+    --color-gray-900: #e9ecef;
+
+    --color-brand-50: #14273d;
+    --color-brand-100: #1b3656;
+    --color-brand-500: #4c94ea;
+    --color-brand-600: #72acf2;
+    --color-brand-700: #9cc5f6;
+
+    --color-error-text: #f4908a;
+    --color-error-border: #8f3d36;
+    --color-error-bg: #2c1715;
+    --color-warning-text: #e4b45e;
+    --color-warning-border: #80601f;
+    --color-warning-bg: #2a2111;
+    --color-info-text: #72acf2;
+    --color-info-border: #30609a;
+    --color-info-bg: #13243a;
+    --color-success-text: #6dc98d;
+    --color-success-border: #2f7248;
+    --color-success-bg: #12261a;
+
+    --color-surface: #15181b;
+    --color-text-inverse: #15181b;
+
+    --elevation-card: 0 1px 2px rgba(0, 0, 0, 0.3), 0 1px 3px rgba(0, 0, 0, 0.4);
+    --elevation-overlay: 0 4px 12px rgba(0, 0, 0, 0.4), 0 12px 28px rgba(0, 0, 0, 0.5);
+    --color-scrim: rgba(0, 0, 0, 0.6);
+  }
+}
+
+:root[data-theme='dark'] {
+  color-scheme: dark;
+
+  --color-gray-50: #1b1f23;
+  --color-gray-100: #23282d;
+  --color-gray-200: #2c3237;
+  --color-gray-300: #3d444b;
+  --color-gray-400: #4f575f;
+  --color-gray-500: #6c757e;
+  --color-gray-600: #8f98a1;
+  --color-gray-700: #b3bbc3;
+  --color-gray-800: #d2d7dc;
+  --color-gray-900: #e9ecef;
+
+  --color-brand-50: #14273d;
+  --color-brand-100: #1b3656;
+  --color-brand-500: #4c94ea;
+  --color-brand-600: #72acf2;
+  --color-brand-700: #9cc5f6;
+
+  --color-error-text: #f4908a;
+  --color-error-border: #8f3d36;
+  --color-error-bg: #2c1715;
+  --color-warning-text: #e4b45e;
+  --color-warning-border: #80601f;
+  --color-warning-bg: #2a2111;
+  --color-info-text: #72acf2;
+  --color-info-border: #30609a;
+  --color-info-bg: #13243a;
+  --color-success-text: #6dc98d;
+  --color-success-border: #2f7248;
+  --color-success-bg: #12261a;
+
+  --color-surface: #15181b;
+  --color-text-inverse: #15181b;
+
+  --elevation-card: 0 1px 2px rgba(0, 0, 0, 0.3), 0 1px 3px rgba(0, 0, 0, 0.4);
+  --elevation-overlay: 0 4px 12px rgba(0, 0, 0, 0.4), 0 12px 28px rgba(0, 0, 0, 0.5);
+  --color-scrim: rgba(0, 0, 0, 0.6);
+}
+
+/* Tabular figures utility (REQ-UX-16) — ids, civicNo, dates, counts. */
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --motion-duration-fast: 0ms;
+    --motion-duration: 0ms;
+  }
+}

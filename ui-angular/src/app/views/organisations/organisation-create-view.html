@@ -1,0 +1,93 @@
+<div class="org-create">
+  <header class="org-create__header">
+    <h1 class="org-create__title">{{ t('organisations.createForm.title') }}</h1>
+  </header>
+
+  <!-- Enter-to-submit via the native form submit handler (REQ-UX-07/21).
+       `school-unit-form` (D23 / UC-INF-74 phase 2a): the SAME id on the edit form — one
+       form per view, so a test author writes one selector for both. -->
+  <form
+    class="org-create__form"
+    novalidate
+    data-testid="school-unit-form"
+    (submit)="onSubmit($event)"
+  >
+    <!-- Field ids are the wire field key in kebab-case (`displayName` → `display-name`):
+         FormField hands it to the control and derives `display-name-error`. -->
+    <app-form-field
+      [label]="t('organisations.createForm.displayName')"
+      required
+      testid="display-name"
+      [error]="shownError('displayName', displayNameError())"
+    >
+      <input
+        app-text-input
+        [(value)]="displayName"
+        [placeholder]="t('organisations.createForm.displayNamePlaceholder')"
+        (blur)="touch('displayName')"
+      />
+    </app-form-field>
+
+    <app-form-field
+      [label]="t('organisations.createForm.schoolUnitCode')"
+      required
+      testid="school-unit-code"
+      [error]="shownError('schoolUnitCode', schoolUnitCodeError())"
+    >
+      <input
+        app-text-input
+        [(value)]="schoolUnitCode"
+        [placeholder]="t('organisations.createForm.schoolUnitCodePlaceholder')"
+        (blur)="touch('schoolUnitCode')"
+      />
+    </app-form-field>
+
+    <!-- Advanced disclosure (REQ-UX-01): collapsed by default; the id override.
+         `toggle-advanced` on the summary because it GATES a field in scope; `record-id`
+         rather than a bare `id`, which would read as the HTML id attribute. -->
+    <details class="org-create__advanced" [open]="advancedOpen()">
+      <summary
+        class="org-create__advanced-summary"
+        data-testid="toggle-advanced"
+        (click)="toggleAdvanced($event)"
+      >
+        {{ t('organisations.createForm.advanced') }}
+      </summary>
+      <div class="org-create__advanced-body">
+        <app-form-field
+          [label]="t('organisations.createForm.id')"
+          [helper]="t('organisations.createForm.idHelper')"
+          testid="record-id"
+          [error]="shownError('id', idError())"
+        >
+          <input app-text-input [(value)]="id" class="tabular-nums" (blur)="touch('id')" />
+        </app-form-field>
+      </div>
+    </details>
+
+    <!-- Sticky save bar (REQ-UX-15/21): Save is type="submit", so BOTH click and Enter
+         trigger the form's (submit) once — no separate (save) binding (that would
+         double-submit). (save) is for SaveBar used OUTSIDE a <form>. -->
+    <app-save-bar
+      [saveDisabled]="submitAttempted() && !isValid()"
+      [loading]="saving()"
+      [error]="formError() || undefined"
+      (cancel)="goToList()"
+    />
+  </form>
+
+  <!-- Dirty-state leave confirmation (REQ-UX-11). The confirm is `danger`, not primary:
+       REQ-UX-18 allows exactly ONE primary, which the SaveBar's Save owns. -->
+  <app-dialog
+    [(open)]="leaveGuard.dialogOpen"
+    [title]="t('organisations.leaveConfirm.title')"
+    [confirmLabel]="t('organisations.leaveConfirm.confirm')"
+    [cancelLabel]="t('organisations.leaveConfirm.cancel')"
+    danger
+    testid="leave-dialog"
+    (confirm)="leaveGuard.onConfirm()"
+    (cancel)="leaveGuard.onCancel()"
+  >
+    <ng-template>{{ t('organisations.leaveConfirm.body') }}</ng-template>
+  </app-dialog>
+</div>

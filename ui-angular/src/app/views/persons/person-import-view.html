@@ -1,0 +1,235 @@
+<div class="person-import">
+  <header class="person-import__header">
+    <h1 class="person-import__title">{{ t('persons.import.title') }}</h1>
+    <p class="person-import__intro">{{ t('persons.import.intro') }}</p>
+    <p class="person-import__assumption">{{ t('persons.import.assumption') }}</p>
+  </header>
+
+  <!-- Step 1: template download (quiet secondary). -->
+  <section class="person-import__section">
+    <h2 class="person-import__section-title">{{ t('persons.import.template.heading') }}</h2>
+    <p class="person-import__section-desc">{{ t('persons.import.template.description') }}</p>
+    <button
+      app-button
+      variant="secondary"
+      data-testid="download-template"
+      (click)="downloadTemplate()"
+    >
+      <svg [lucideIcon]="icons.Download" class="person-import__btn-icon" aria-hidden="true"></svg>
+      {{ t('persons.import.template.download') }}
+    </button>
+  </section>
+
+  <!-- Step 2: upload. The file input is a plain element (the kit has none). -->
+  <section class="person-import__section">
+    <h2 class="person-import__section-title">{{ t('persons.import.upload.heading') }}</h2>
+    <label class="person-import__file-label">
+      <span class="person-import__file-label-text">{{ t('persons.import.upload.label') }}</span>
+      <!-- `file-input` — D23 names file uploads explicitly; this bare input nested in its
+           <label> has no `for`/`id` pair, so the id is its only precise handle. -->
+      <input
+        class="person-import__file-input"
+        type="file"
+        accept=".csv,text/csv"
+        data-testid="file-input"
+        (change)="onFileChange($event)"
+      />
+    </label>
+    <!-- MUTUALLY EXCLUSIVE: a parse failure replaces the confirmation. -->
+    @if (fileName() && !parseError()) {
+    <p class="person-import__file-name" data-testid="file-name">
+      {{ t('persons.import.upload.selected', { name: fileName() }) }}
+    </p>
+    } @if (parseError()) {
+    <p class="person-import__error" role="alert" data-testid="parse-error">{{ parseError() }}</p>
+    }
+  </section>
+
+  <!-- Step 3: column mapping. -->
+  @if (rows().length > 0) {
+  <section class="person-import__section">
+    <h2 class="person-import__section-title">{{ t('persons.import.mapping.heading') }}</h2>
+    <p class="person-import__section-desc">{{ t('persons.import.mapping.description') }}</p>
+
+    <div class="person-import__mapping">
+      <!-- Keyed by the FIELD NAME, a compile-time constant that is also the CSV template's
+           header; no row-container id (see `mappingTestid`). -->
+      @for (field of IMPORT_FIELDS; track field) {
+      <div class="person-import__mapping-row">
+        <app-form-field
+          [label]="t('persons.import.mapping.fields.' + field)"
+          [required]="requiredFieldSet.has(field)"
+          [testid]="mappingTestid(field)"
+        >
+          <button
+            app-select
+            [value]="mapping()[field]"
+            [options]="headerOptions()"
+            (valueChange)="onMappingChange(field, $event)"
+          ></button>
+        </app-form-field>
+      </div>
+      }
+    </div>
+
+    @if (missingRequired().length > 0) {
+    <p class="person-import__error" role="alert" data-testid="missing-required">
+      {{ missingRequiredLabel() }}
+    </p>
+    }
+
+    <!-- The single primary action while mapping (REQ-UX-18). -->
+    @if (phase() === 'mapped') {
+    <button
+      app-button
+      variant="primary"
+      [disabled]="!canValidate()"
+      data-testid="validate"
+      (click)="runDryRun()"
+    >
+      {{ t('persons.import.mapping.validate') }}
+    </button>
+    }
+  </section>
+  }
+
+  <!-- Step 4: dry-run preview + counts. -->
+  @if (phase() === 'validated' || phase() === 'importing' || phase() === 'done') {
+  <section class="person-import__section">
+    <h2 class="person-import__section-title">{{ t('persons.import.preview.heading') }}</h2>
+
+    <!-- The dry-run verdict: three ids, because each count moves independently. -->
+    <div class="person-import__summary tabular-nums">
+      <span app-badge variant="success" data-testid="count-valid"
+        >{{ t('persons.import.preview.summary.valid', { count: counts().valid }) }}</span
+      >
+      <span app-badge variant="warning" data-testid="count-warnings"
+        >{{ t('persons.import.preview.summary.warnings', { count: counts().warnings }) }}</span
+      >
+      <span app-badge variant="error" data-testid="count-errors"
+        >{{ t('persons.import.preview.summary.errors', { count: counts().errors }) }}</span
+      >
+    </div>
+
+    <!-- ⚠ THE PER-ROW STATUS AND ITS MESSAGES GET NO IDS — a decision, not an omission: they
+         are rendered text rather than controls, their key is a positional index, and the
+         aggregate verdict (`count-*`, `import-blocked`, `start-import`) is already pinned. -->
+    <table
+      app-data-table
+      #table
+      [columns]="previewColumns()"
+      [rows]="rows()"
+      [rowKey]="previewRowKey"
+    >
+      <ng-template app-row-actions [table]="table" let-row>
+        @let display = rowDisplay(row);
+        <div class="person-import__status">
+          <span app-badge [variant]="display.variant">{{ display.label }}</span>
+          @if (display.messages.length > 0) {
+          <ul class="person-import__messages">
+            @for (message of display.messages; track $index) {
+            <li>{{ message }}</li>
+            }
+          </ul>
+          }
+        </div>
+      </ng-template>
+    </table>
+  </section>
+  }
+
+  <!-- Step 5: import controls (before import). -->
+  @if (phase() === 'validated') {
+  <section class="person-import__section">
+    <h2 class="person-import__section-title">{{ t('persons.import.run.heading') }}</h2>
+
+    <app-form-field
+      [label]="t('persons.import.run.chunkSizeLabel')"
+      [helper]="t('persons.import.run.chunkSizeHelper')"
+      testid="chunk-size"
+    >
+      <input
+        app-text-input
+        [(value)]="chunkSizeRaw"
+        class="person-import__chunk-input tabular-nums"
+        type="number"
+        min="10"
+        max="500"
+        (blur)="normalizeChunkSize()"
+      />
+    </app-form-field>
+
+    <!-- `import-blocked`: a CONSEQUENCE (the import cannot start), paired with `start-import`
+         being disabled. -->
+    @if (counts().errors > 0) {
+    <p class="person-import__error" role="alert" data-testid="import-blocked">
+      {{ t('persons.import.run.blockedByErrors') }}
+    </p>
+    }
+
+    <button
+      app-button
+      variant="primary"
+      [disabled]="!canImport()"
+      data-testid="start-import"
+      (click)="startImport()"
+    >
+      {{ t('persons.import.run.start', { count: importableRows().length }) }}
+    </button>
+  </section>
+  }
+
+  <!-- Import in progress. -->
+  @if (phase() === 'importing' && progress(); as current) {
+  <section class="person-import__section">
+    <p class="person-import__progress" role="status" data-testid="import-progress">
+      {{ t('persons.import.run.progress', { current: current.current, total: current.total }) }}
+    </p>
+  </section>
+  }
+
+  <!-- Done: summary + resubmit-only-failed. -->
+  @if (phase() === 'done') {
+  <section class="person-import__section">
+    <h2 class="person-import__section-title">{{ t('persons.import.done.heading') }}</h2>
+    <p class="person-import__summary-text tabular-nums" data-testid="import-summary">
+      {{ t('persons.import.done.summary', { created: createdCount(), failed: failedRows().length })
+      }}
+    </p>
+
+    <!-- `back-to-list` appears in BOTH branches below, deliberately: they are MUTUALLY
+         EXCLUSIVE, and it is the same control doing the same job. -->
+    @if (failedRows().length > 0) {
+    <p class="person-import__section-desc">{{ t('persons.import.done.someFailed') }}</p>
+    <div class="person-import__done-actions">
+      <button app-button variant="primary" data-testid="resubmit-failed" (click)="resubmitFailed()">
+        {{ t('persons.import.done.resubmit') }}
+      </button>
+      <button app-button variant="secondary" data-testid="back-to-list" (click)="goToList()">
+        {{ t('persons.import.done.backToList') }}
+      </button>
+    </div>
+    } @else {
+    <button app-button variant="primary" data-testid="back-to-list" (click)="goToList()">
+      <svg [lucideIcon]="icons.Users" class="person-import__btn-icon" aria-hidden="true"></svg>
+      {{ t('persons.import.done.backToList') }}
+    </button>
+    }
+  </section>
+  }
+
+  <!-- Dirty-state leave confirmation (REQ-UX-11), reusing the persons copy. The confirm is
+       `danger`, not primary: REQ-UX-18 allows the screen exactly ONE primary. -->
+  <app-dialog
+    [(open)]="leaveGuard.dialogOpen"
+    [title]="t('persons.leaveConfirm.title')"
+    [confirmLabel]="t('persons.leaveConfirm.confirm')"
+    [cancelLabel]="t('persons.leaveConfirm.cancel')"
+    danger
+    testid="leave-dialog"
+    (confirm)="leaveGuard.onConfirm()"
+    (cancel)="leaveGuard.onCancel()"
+  >
+    <ng-template>{{ t('persons.leaveConfirm.body') }}</ng-template>
+  </app-dialog>
+</div>

@@ -1,0 +1,412 @@
+<div class="person-create">
+  <header class="person-create__header">
+    <h1 class="person-create__title">{{ t('persons.createForm.title') }}</h1>
+  </header>
+
+  <!-- Enter-to-submit via the native form submit handler (REQ-UX-07/21).
+       `person-form`, the SAME id PersonEditView's form carries (D23). -->
+  <form
+    class="person-create__form"
+    novalidate
+    data-testid="person-form"
+    (submit)="onSubmit($event)"
+  >
+    <app-form-field
+      [label]="t('persons.createForm.givenName')"
+      required
+      testid="given-name"
+      [error]="shownError('givenName', givenNameError())"
+    >
+      <input
+        app-text-input
+        [(value)]="givenName"
+        [placeholder]="t('persons.createForm.givenNamePlaceholder')"
+        (blur)="touch('givenName')"
+      />
+    </app-form-field>
+
+    <app-form-field [label]="t('persons.createForm.middleName')" testid="middle-name">
+      <input app-text-input [(value)]="middleName" />
+    </app-form-field>
+
+    <app-form-field
+      [label]="t('persons.createForm.familyName')"
+      required
+      testid="family-name"
+      [error]="shownError('familyName', familyNameError())"
+    >
+      <input
+        app-text-input
+        [(value)]="familyName"
+        [placeholder]="t('persons.createForm.familyNamePlaceholder')"
+        (blur)="touch('familyName')"
+      />
+    </app-form-field>
+
+    <!-- EPPN — ONE input (product rule: exactly one EPPN per person); the wire field stays
+         an array (see onSubmit). `eppn`, NOT kebab(`eduPersonPrincipalNames`). -->
+    <app-form-field
+      [label]="t('persons.createForm.eppn.label')"
+      required
+      testid="eppn"
+      [error]="shownError('eppn', eppnError())"
+    >
+      <input
+        app-text-input
+        [(value)]="eppn"
+        [placeholder]="t('persons.createForm.eppn.placeholder')"
+        (blur)="touch('eppn')"
+      />
+    </app-form-field>
+
+    <!-- civicNo group (REQ-UX-21): value + nationality visually grouped. -->
+    <fieldset class="person-create__group">
+      <legend class="person-create__group-legend">
+        {{ t('persons.createForm.civicNo.legend') }}
+      </legend>
+
+      <!-- `civic-no`: the SAME id PersonEditView puts on its replacement input. -->
+      <app-form-field
+        [label]="t('persons.createForm.civicNo.value')"
+        required
+        testid="civic-no"
+        [error]="shownError('civicNoValue', civicNoValueError())"
+      >
+        <input
+          app-text-input
+          [(value)]="civicNoValue"
+          class="tabular-nums"
+          [placeholder]="t('persons.createForm.civicNo.valuePlaceholder')"
+          (blur)="touch('civicNoValue')"
+        />
+      </app-form-field>
+
+      <!-- Soft, NON-blocking personnummer warning (REQ-UX-17), a SEPARATE id from
+           `civic-no-error`: the two say opposite things about whether Save proceeds. -->
+      @if (civicNoWarningShown()) {
+      <p class="person-create__warning" role="status" data-testid="civic-no-warning">
+        <svg
+          [lucideIcon]="icons.TriangleAlert"
+          class="person-create__error-icon"
+          aria-hidden="true"
+        ></svg>
+        <span>{{ civicNoWarningShown() }}</span>
+      </p>
+      }
+
+      <app-form-field
+        [label]="t('persons.createForm.civicNo.nationality')"
+        [helper]="t('persons.createForm.civicNo.nationalityHelper')"
+        testid="nationality"
+        [error]="shownError('nationality', nationalityError())"
+      >
+        <input app-text-input [(value)]="nationality" (blur)="touch('nationality')" />
+      </app-form-field>
+    </fieldset>
+
+    <!-- Optional email rows (value + type enum). Empty rows pruned on submit. -->
+    <fieldset class="person-create__group">
+      <legend class="person-create__group-legend">
+        {{ t('persons.createForm.emails.legend') }}
+      </legend>
+
+      <!-- THE ROW-ID RULING (D23 / UC-INF-74 phase 2b-i): an Email is an anonymous value
+           object (no `id` in email.schema.json), so the row id is the bare, repeated,
+           unsuffixed `email-row`, with bare controls inside it. -->
+      @for (row of emailRows(); track row.key; let index = $index) {
+      <div class="person-create__email-row" data-testid="email-row">
+        <app-form-field
+          [label]="t('persons.createForm.emails.valueLabel')"
+          testid="email-value"
+          [error]="shownEmailValueError(row)"
+        >
+          <input
+            app-text-input
+            [value]="row.value"
+            (valueChange)="patchEmail(row, { value: $event })"
+            [placeholder]="t('persons.createForm.emails.valuePlaceholder')"
+            (blur)="patchEmail(row, { touched: true })"
+          />
+        </app-form-field>
+
+        <app-form-field
+          [label]="t('persons.createForm.emails.typeLabel')"
+          testid="email-type"
+          [error]="shownEmailTypeError(row)"
+        >
+          <button
+            app-select
+            [value]="row.type"
+            (valueChange)="patchEmail(row, { type: $event ?? '' })"
+            [options]="emailTypeOptions()"
+            [placeholder]="t('persons.createForm.emails.typePlaceholder')"
+          ></button>
+        </app-form-field>
+
+        <button
+          app-button
+          variant="secondary"
+          [attr.aria-label]="t('persons.createForm.emails.removeLabel')"
+          data-testid="remove-email"
+          (click)="removeEmail(index)"
+        >
+          <svg [lucideIcon]="icons.Trash2" class="person-create__row-icon" aria-hidden="true"></svg>
+        </button>
+      </div>
+      }
+
+      <!-- Occurs ONCE, so this one IS unique and `testid()` works on it. -->
+      <div class="person-create__group-actions">
+        <button app-button variant="secondary" data-testid="add-email" (click)="addEmail()">
+          <svg [lucideIcon]="icons.Plus" class="person-create__row-icon" aria-hidden="true"></svg>
+          {{ t('persons.createForm.emails.add') }}
+        </button>
+      </div>
+    </fieldset>
+
+    <!-- Enrolments (UC-PER-03/05): created together with the person, in the same POST.
+         The edit form's row editor (same ids) minus the `cancelled` toggle. enroledAt uses
+         the canonical ReferencePicker (UC-X-01, REQ-VAL-03). -->
+    <fieldset class="person-create__group">
+      <legend class="person-create__group-legend">
+        {{ t('persons.createForm.enrolments.legend') }}
+      </legend>
+
+      @for (row of enrolmentRows(); track row.key; let index = $index) {
+      <div class="person-create__enrolment-row" data-testid="enrolment-row">
+        <app-form-field
+          [label]="t('persons.createForm.enrolments.enroledAt')"
+          required
+          testid="enroled-at"
+          [error]="shownEnrolmentError(row, enroledAtError(row))"
+        >
+          <app-reference-picker
+            [value]="row.enroledAt"
+            [source]="orgSource"
+            [placeholder]="t('persons.createForm.enrolments.enroledAtPlaceholder')"
+            (valueChange)="setEnroledAt(row, $event)"
+          />
+        </app-form-field>
+
+        <app-form-field
+          [label]="t('persons.createForm.enrolments.schoolType')"
+          required
+          testid="school-type"
+          [error]="shownEnrolmentError(row, schoolTypeError(row))"
+        >
+          <button
+            app-select
+            [value]="row.schoolType"
+            (valueChange)="setSchoolType(row, $event)"
+            [options]="schoolTypeOptions()"
+            [placeholder]="t('persons.createForm.enrolments.schoolTypePlaceholder')"
+          ></button>
+        </app-form-field>
+
+        @if (showsSchoolYear(row)) {
+        <app-form-field
+          [label]="t('persons.createForm.enrolments.schoolYear')"
+          required
+          testid="school-year"
+          [error]="shownEnrolmentError(row, schoolYearError(row))"
+        >
+          <input
+            app-text-input
+            [value]="row.schoolYear"
+            (valueChange)="patchEnrolment(row, { schoolYear: $event })"
+            inputmode="numeric"
+            [placeholder]="t('persons.createForm.enrolments.schoolYearPlaceholder')"
+            (blur)="patchEnrolment(row, { touched: true })"
+          />
+        </app-form-field>
+        } @if (showsEducationCode(row)) {
+        <app-form-field
+          [label]="t('persons.createForm.enrolments.educationCode')"
+          required
+          testid="education-code"
+          [error]="shownEnrolmentError(row, educationCodeError(row))"
+        >
+          <input
+            app-text-input
+            [value]="row.educationCode"
+            (valueChange)="patchEnrolment(row, { educationCode: $event })"
+            (blur)="patchEnrolment(row, { touched: true })"
+          />
+        </app-form-field>
+        }
+
+        <div class="person-create__enrolment-actions">
+          <button
+            app-button
+            variant="danger"
+            [attr.aria-label]="t('persons.createForm.enrolments.removeLabel')"
+            data-testid="remove-enrolment"
+            (click)="removeEnrolment(index)"
+          >
+            <svg
+              [lucideIcon]="icons.Trash2"
+              class="person-create__row-icon"
+              aria-hidden="true"
+            ></svg>
+            {{ t('persons.createForm.enrolments.removeLabel') }}
+          </button>
+        </div>
+      </div>
+      }
+
+      <!-- Occurs ONCE (see `add-email`). -->
+      <div class="person-create__group-actions">
+        <button app-button variant="secondary" data-testid="add-enrolment" (click)="addEnrolment()">
+          <svg [lucideIcon]="icons.Plus" class="person-create__row-icon" aria-hidden="true"></svg>
+          {{ t('persons.createForm.enrolments.add') }}
+        </button>
+      </div>
+    </fieldset>
+
+    <app-form-field
+      [label]="t('persons.createForm.securityMarkingLabel')"
+      testid="security-marking"
+    >
+      <button
+        app-select
+        [value]="securityMarking()"
+        (valueChange)="setSecurityMarking($event)"
+        [options]="securityMarkingOptions()"
+      ></button>
+    </app-form-field>
+
+    <!-- Advanced disclosure (REQ-UX-01): collapsed by default; the id override and the
+         external identifiers. `toggle-advanced` and `record-id` are phase 2a's names. -->
+    <details class="person-create__advanced" [open]="advancedOpen()">
+      <summary
+        class="person-create__advanced-summary"
+        data-testid="toggle-advanced"
+        (click)="toggleAdvanced($event)"
+      >
+        {{ t('persons.createForm.advanced') }}
+      </summary>
+      <div class="person-create__advanced-body">
+        <app-form-field
+          [label]="t('persons.createForm.id')"
+          [helper]="t('persons.createForm.idHelper')"
+          testid="record-id"
+          [error]="shownError('id', idError())"
+        >
+          <input app-text-input [(value)]="id" class="tabular-nums" (blur)="touch('id')" />
+        </app-form-field>
+        <!-- External identifiers (UC-X-06): the context/value/globallyUnique triplet, one
+             row each, inside the advanced disclosure. The legend is the DETAIL page's key.
+             `globallyUnique` is a native CHECKBOX, a contract decision: a select binds a
+             string, and `globallyUnique: "true"` is rejected 400 by the gateway. -->
+        <fieldset class="person-create__group">
+          <legend class="person-create__group-legend">
+            {{ t('persons.detail.externalIdentifiers.title') }}
+          </legend>
+
+          <!-- The email row-id ruling applies UNCHANGED: an identifier has no `id`. -->
+          @for (row of externalIdentifierRows(); track row.key; let index = $index) {
+          <div class="person-create__external-row" data-testid="external-identifier-row">
+            <app-form-field
+              [label]="t('persons.createForm.externalIdentifiers.contextLabel')"
+              required
+              testid="external-identifier-context"
+              [error]="shownExternalIdentifierContextError(row)"
+            >
+              <input
+                app-text-input
+                [value]="row.context"
+                (valueChange)="patchExternalIdentifier(row, { context: $event })"
+                [placeholder]="t('persons.createForm.externalIdentifiers.contextPlaceholder')"
+                (blur)="patchExternalIdentifier(row, { touched: true })"
+              />
+            </app-form-field>
+
+            <app-form-field
+              [label]="t('persons.createForm.externalIdentifiers.valueLabel')"
+              required
+              testid="external-identifier-value"
+              [error]="shownExternalIdentifierValueError(row)"
+            >
+              <input
+                app-text-input
+                [value]="row.value"
+                (valueChange)="patchExternalIdentifier(row, { value: $event })"
+                [placeholder]="t('persons.createForm.externalIdentifiers.valuePlaceholder')"
+                (blur)="patchExternalIdentifier(row, { touched: true })"
+              />
+            </app-form-field>
+
+            <!-- Outside a FormField: a bare checkbox in its own label. -->
+            <label class="person-create__external-unique">
+              <input
+                type="checkbox"
+                [checked]="row.globallyUnique"
+                (change)="setGloballyUnique(row, $event)"
+                data-testid="external-identifier-globally-unique"
+              />
+              <span>{{ t('persons.detail.externalIdentifiers.globallyUnique') }}</span>
+            </label>
+
+            <div class="person-create__external-actions">
+              <button
+                app-button
+                variant="secondary"
+                [attr.aria-label]="t('persons.createForm.externalIdentifiers.removeLabel')"
+                data-testid="remove-external-identifier"
+                (click)="removeExternalIdentifier(index)"
+              >
+                <svg
+                  [lucideIcon]="icons.Trash2"
+                  class="person-create__row-icon"
+                  aria-hidden="true"
+                ></svg>
+              </button>
+            </div>
+          </div>
+          }
+
+          <!-- Occurs ONCE (see `add-email`). -->
+          <div class="person-create__group-actions">
+            <button
+              app-button
+              variant="secondary"
+              data-testid="add-external-identifier"
+              (click)="addExternalIdentifier()"
+            >
+              <svg
+                [lucideIcon]="icons.Plus"
+                class="person-create__row-icon"
+                aria-hidden="true"
+              ></svg>
+              {{ t('persons.createForm.externalIdentifiers.add') }}
+            </button>
+          </div>
+        </fieldset>
+      </div>
+    </details>
+
+    <!-- Sticky save bar (REQ-UX-15/21): Save is type="submit", so click AND Enter fire the
+         form's (submit) once — no separate (save) binding (that would double-submit). -->
+    <app-save-bar
+      [saveDisabled]="submitAttempted() && !isValid()"
+      [loading]="saving()"
+      [error]="formError() || undefined"
+      (cancel)="goToList()"
+    />
+  </form>
+
+  <!-- Dirty-state leave confirmation (REQ-UX-11). The confirm is `danger`, not primary:
+       REQ-UX-18 allows exactly ONE primary, which the SaveBar's Save owns. -->
+  <app-dialog
+    [(open)]="leaveGuard.dialogOpen"
+    [title]="t('persons.leaveConfirm.title')"
+    [confirmLabel]="t('persons.leaveConfirm.confirm')"
+    [cancelLabel]="t('persons.leaveConfirm.cancel')"
+    danger
+    testid="leave-dialog"
+    (confirm)="leaveGuard.onConfirm()"
+    (cancel)="leaveGuard.onCancel()"
+  >
+    <ng-template>{{ t('persons.leaveConfirm.body') }}</ng-template>
+  </app-dialog>
+</div>

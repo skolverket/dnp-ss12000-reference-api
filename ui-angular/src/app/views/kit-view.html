@@ -1,0 +1,208 @@
+<!-- Rendered inside the app shell's <main> landmark; use a plain wrapper. -->
+<div class="kit">
+  <h1 class="kit__title">Component kit — kitchen sink (dev only)</h1>
+
+  <section class="kit__section">
+    <h2 class="kit__heading">AppButton</h2>
+    <div class="kit__row">
+      <button app-button variant="primary">Primary</button>
+      <button app-button variant="secondary">Secondary</button>
+      <button app-button variant="danger">Danger</button>
+      <button app-button variant="primary" disabled>Disabled</button>
+      <button app-button variant="primary" loading>Loading</button>
+    </div>
+  </section>
+
+  <section class="kit__section">
+    <h2 class="kit__heading">FormField + TextInput + SelectField</h2>
+    <div class="kit__form">
+      <app-form-field label="Namn" helper="För- och efternamn." required>
+        <input app-text-input [(value)]="name" required placeholder="Anna Andersson" />
+      </app-form-field>
+      <app-form-field label="E-post" error="Ange en giltig e-postadress.">
+        <input app-text-input [(value)]="email" type="email" />
+      </app-form-field>
+      <app-form-field label="Skolform" required>
+        <button
+          app-select
+          [(value)]="schoolType"
+          [options]="schoolTypeOptions"
+          placeholder="Välj skolform"
+        ></button>
+      </app-form-field>
+    </div>
+  </section>
+
+  <section class="kit__section">
+    <h2 class="kit__heading">AppCheckbox</h2>
+    <!-- Control only: each box is paired with an adjacent <label for>, which is what
+         associates the two (the checkbox is a labelable <button>). -->
+    <div class="kit__row">
+      <span class="kit__check">
+        <button app-checkbox id="kit-cb-off" [(checked)]="cbUnchecked"></button>
+        <label for="kit-cb-off">Omarkerad</label>
+      </span>
+      <span class="kit__check">
+        <button app-checkbox id="kit-cb-on" [(checked)]="cbChecked"></button>
+        <label for="kit-cb-on">Markerad</label>
+      </span>
+      <span class="kit__check">
+        <button app-checkbox id="kit-cb-dis" disabled></button>
+        <label for="kit-cb-dis">Inaktiverad</label>
+      </span>
+      <span class="kit__check">
+        <button app-checkbox id="kit-cb-dis-on" [checked]="true" disabled></button>
+        <label for="kit-cb-dis-on">Inaktiverad, markerad</label>
+      </span>
+    </div>
+    <div class="kit__check">
+      <button
+        app-checkbox
+        [checked]="bulkAll()"
+        aria-label="Markera alla"
+        (checkedChange)="onSelectAll($event)"
+      ></button>
+      <span class="kit__note">
+        Markera alla — endast aria-label, ingen synlig text ({{ bulkAll() }})
+      </span>
+    </div>
+    <ul class="kit__check-list">
+      @for (label of bulkLabels; track label; let index = $index) {
+      <li class="kit__check">
+        <button
+          app-checkbox
+          [id]="'kit-cb-row-' + index"
+          [checked]="bulkSelected()[index]"
+          (checkedChange)="onSelectRow(index, $event)"
+        ></button>
+        <label [for]="'kit-cb-row-' + index">{{ label }}</label>
+      </li>
+      }
+    </ul>
+  </section>
+
+  <section class="kit__section">
+    <h2 class="kit__heading">AppDialog + AppDrawer</h2>
+    <div class="kit__row">
+      <button app-button (click)="confirmOpen.set(true)">Open confirm dialog</button>
+      <button app-button (click)="dangerOpen.set(true)">Open danger dialog</button>
+      <button app-button (click)="drawerOpen.set(true)">Open drawer</button>
+    </div>
+    <app-dialog
+      [(open)]="confirmOpen"
+      [title]="'Bekräfta ändringen'"
+      (confirm)="confirmOpen.set(false)"
+    >
+      <ng-template>
+        Detta är den kanoniska bekräftelsedialogen: rubrik, brödtext och två åtgärder.
+      </ng-template>
+    </app-dialog>
+    <app-dialog
+      [(open)]="dangerOpen"
+      [title]="'Ta bort organisationen?'"
+      [confirmLabel]="'Ta bort'"
+      danger
+      (confirm)="dangerOpen.set(false)"
+    >
+      <ng-template>
+        Personer, grupper och aktiviteter som refererar till organisationen kan bli hängande.
+      </ng-template>
+    </app-dialog>
+    <app-drawer [(open)]="drawerOpen" [title]="'Detaljpanel'">
+      <ng-template><p>Höger sidopanel på samma dialogprimitiv.</p></ng-template>
+      <button app-button app-drawer-footer (click)="drawerOpen.set(false)">Stäng</button>
+    </app-drawer>
+  </section>
+
+  <section class="kit__section">
+    <h2 class="kit__heading">Toasts (useToast)</h2>
+    <div class="kit__row">
+      <button app-button (click)="toast.success('Ändringen sparades.')">Success toast</button>
+      <button app-button (click)="toast.error('Något gick fel.')">Error toast</button>
+      <button app-button (click)="toast.info('Synkronisering pågår.')">Info toast</button>
+      <button app-button (click)="toastWithAction()">Toast with action</button>
+    </div>
+  </section>
+
+  <section class="kit__section">
+    <h2 class="kit__heading">AppBadge</h2>
+    <div class="kit__row">
+      <span app-badge variant="error">Error</span>
+      <span app-badge variant="warning">Warning</span>
+      <span app-badge variant="info">Info</span>
+      <span app-badge variant="success">Success</span>
+      <span app-badge>Neutral</span>
+    </div>
+  </section>
+
+  <section class="kit__section">
+    <h2 class="kit__heading">AppTabs</h2>
+    <app-tabs [(value)]="activeTab" [tabs]="tabs" ariaLabel="Exempelflikar">
+      <ng-template app-tab-panel="first"><p>Innehåll i första fliken.</p></ng-template>
+      <ng-template app-tab-panel="second"><p>Innehåll i andra fliken.</p></ng-template>
+    </app-tabs>
+  </section>
+
+  <section class="kit__section">
+    <h2 class="kit__heading">EmptyState</h2>
+    <app-empty-state
+      message="Det finns inga organisationer ännu."
+      description="Skapa den första organisationen för att komma igång."
+    >
+      <svg app-empty-state-icon [lucideIcon]="icons.Inbox"></svg>
+      <button app-button app-empty-state-action variant="primary">Skapa organisation</button>
+    </app-empty-state>
+  </section>
+
+  <section class="kit__section">
+    <h2 class="kit__heading">AppSkeleton</h2>
+    <div class="kit__form">
+      <app-skeleton [lines]="3" />
+      <app-skeleton block />
+    </div>
+  </section>
+
+  <section class="kit__section">
+    <h2 class="kit__heading">DataTable</h2>
+    <div class="kit__row">
+      <button app-button (click)="tableLoading.set(!tableLoading())">Toggle loading</button>
+      <button app-button (click)="tableEmpty.set(!tableEmpty())">Toggle empty</button>
+      @if (sort(); as sort) {
+      <span class="kit__note">sort emitted: {{ sort.key }} / {{ sort.direction }}</span>
+      }
+    </div>
+    <table
+      app-data-table
+      #table
+      [columns]="columns"
+      [rows]="tableRows()"
+      [rowKey]="rowKey"
+      [loading]="tableLoading()"
+      [sort]="sort()"
+      (sortChange)="onSort($event)"
+    >
+      <ng-template app-row-actions [table]="table" let-row>
+        <button app-button variant="secondary" (click)="toast.info('Åtgärd för ' + row.name)">
+          <svg [lucideIcon]="icons.Trash2" class="kit__action-icon" aria-hidden="true"></svg>
+          Ta bort
+        </button>
+      </ng-template>
+    </table>
+  </section>
+
+  <section class="kit__section">
+    <h2 class="kit__heading">SaveBar</h2>
+    <div class="kit__row">
+      <button app-button (click)="saveBarSaving.set(!saveBarSaving())">Toggle saving</button>
+      <button app-button (click)="toggleSaveBarError()">Toggle form error</button>
+    </div>
+    <app-save-bar
+      [loading]="saveBarSaving()"
+      [error]="saveBarError() || undefined"
+      (save)="toast.success('Sparat.')"
+      (cancel)="toast.info('Avbrutet.')"
+    />
+  </section>
+
+  <app-toast-host />
+</div>

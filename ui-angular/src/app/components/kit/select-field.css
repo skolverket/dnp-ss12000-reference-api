@@ -1,0 +1,105 @@
+/* The host is the trigger <button>: the .select-field__trigger rules are :host. */
+:host {
+  display: inline-flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  width: 100%;
+  padding: var(--space-2) var(--space-3);
+  border: var(--border-width) solid var(--color-border);
+  border-radius: var(--radius-sm);
+  font-family: inherit;
+  font-size: var(--font-size-md);
+  line-height: var(--line-height-normal);
+  color: var(--color-text);
+  background-color: var(--color-surface);
+  cursor: pointer;
+}
+
+:host([data-placeholder]) {
+  color: var(--color-gray-600);
+}
+
+:host([aria-invalid='true']) {
+  border-color: var(--color-error-border);
+}
+
+:host(:disabled) {
+  background-color: var(--color-surface-muted);
+  color: var(--color-text-muted);
+  cursor: not-allowed;
+}
+
+.select-field__chevron {
+  width: var(--icon-size-sm);
+  height: var(--icon-size-sm);
+  color: var(--color-text-muted);
+  flex-shrink: 0;
+}
+
+/*
+ * The panel is rendered from this component's own template, so these rules need no :deep()
+ * (select-field.ts did, because reka rendered the panel). The two --reka-* properties are set
+ * by SelectField.position(), standing in for reka's popper.
+ */
+.select-field__content {
+  /* Reset the UA [popover] box; reka's inline layout (flex column, no outline). */
+  inset: auto;
+  margin: 0;
+  padding: 0;
+  overflow: visible;
+  /* Not the UA popover CanvasText: <body>'s colour, which reka's teleported content inherited. */
+  color: var(--color-text);
+  display: flex;
+  flex-direction: column;
+  outline: none;
+
+  z-index: var(--z-overlay);
+  min-width: var(--reka-select-trigger-width);
+  max-height: var(--reka-select-content-available-height);
+  margin-top: var(--space-1);
+  border: var(--border-width) solid var(--color-border);
+  border-radius: var(--radius-sm);
+  background-color: var(--color-surface);
+  box-shadow: var(--elevation-overlay);
+}
+
+.select-field__viewport {
+  /* reka's inline viewport layout, scrollbar hidden as reka did. */
+  position: relative;
+  flex: 1;
+  overflow: hidden auto;
+  scrollbar-width: none;
+
+  padding: var(--space-1);
+}
+
+.select-field__item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-sm);
+  font-size: var(--font-size-sm);
+  color: var(--color-text);
+  cursor: pointer;
+  user-select: none;
+}
+
+.select-field__item[data-highlighted] {
+  background-color: var(--color-brand-50);
+  outline: none;
+}
+
+.select-field__item[data-disabled] {
+  color: var(--color-gray-500);
+  cursor: not-allowed;
+}
+
+.select-field__check {
+  width: var(--icon-size-sm);
+  height: var(--icon-size-sm);
+  color: var(--color-brand-600);
+  flex-shrink: 0;
+}

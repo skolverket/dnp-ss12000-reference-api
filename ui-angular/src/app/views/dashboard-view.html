@@ -1,0 +1,169 @@
+<div class="dashboard">
+  <header class="dashboard__header">
+    <div class="dashboard__heading">
+      <h1 class="dashboard__title">{{ t('dashboard.title') }}</h1>
+      <!-- The bound and the missing organisation scope, stated up front rather than as a
+           footnote: both are premises of every number below. -->
+      <p class="dashboard__scope">{{ scopeNotice() }}</p>
+      <p class="dashboard__scope">{{ t('dashboard.orgScope') }}</p>
+    </div>
+    <div class="dashboard__header-actions">
+      <!--
+        UC-X-03 — the ONLY entry point to the bounded quick-jump. That feature is priority
+        COULD, so it may not occupy primary chrome: no nav item and no search box in the
+        shell. This is the landing route (REQ-UX-10), so one quiet link on it is the
+        cheapest discoverable placement. The label carries "(avgränsat)" so the scope is
+        known before the click.
+
+        A link, NOT an app-button: it navigates, and the one primary on this screen stays
+        "Sök igenom på nytt" (REQ-UX-18) — dashboard-view.spec.ts asserts this view renders
+        exactly ONE <button>.
+
+        Rendered unconditionally, unlike the re-scan beside it: it depends on nothing the
+        scan produces, and it is most useful on the first visit, while the scan is running.
+      -->
+      <a class="dashboard__utility-link" routerLink="/quick-jump" data-testid="open-quick-jump">
+        {{ t('dashboard.quickJump') }}
+      </a>
+      <!-- The single primary action (REQ-UX-18). Present while a snapshot is on screen; a
+           first scan already shows its own skeleton, so there is nothing to re-scan yet.
+           Bare `refresh`, the house style for a SCREEN-level action. -->
+      @if (scan.snapshot()) {
+      <button
+        app-button
+        variant="primary"
+        [loading]="scan.scanning()"
+        data-testid="refresh"
+        (click)="scan.refresh()"
+      >
+        {{ scan.scanning() ? t('dashboard.scanning') : t('dashboard.refresh') }}
+      </button>
+      }
+    </div>
+  </header>
+
+  <!-- Loading: a content-shaped skeleton (REQ-UX-20), never an empty state — that would
+       claim there is nothing to fix before we have looked. -->
+  @if (scan.initialising()) {
+  <app-skeleton class="dashboard__skeleton" [lines]="6" />
+  } @else if (scan.snapshot()) {
+  <p class="dashboard__snapshot" role="status">
+    {{ snapshotAt() }}
+    <!-- ONE id across all three branches: they are an @if chain, so at most one can ever
+         render. WHICH of the three it is, is the TEXT. The fourth state ('fresh') renders
+         nothing at all, so the id is absent rather than empty. The `unchanged` line names
+         the question the probe asked: it cannot see deletions (UC-INF-33). -->
+    @if (scan.staleness() === 'stale') {
+    <span class="dashboard__stale" data-testid="staleness">{{ t('dashboard.stale') }}</span>
+    } @else if (scan.staleness() === 'unchanged') {
+    <span class="dashboard__scope" data-testid="staleness">
+      {{ t('dashboard.stalenessUnchanged') }}
+    </span>
+    } @else if (scan.staleness() === 'unknown') {
+    <span class="dashboard__scope" data-testid="staleness">
+      {{ t('dashboard.stalenessUnknown') }}
+    </span>
+    }
+  </p>
+
+  <!-- Nothing could be read at all. No sections, no counts, no "0 issues". -->
+  @if (allFailed()) {
+  <p class="dashboard__failed" role="status" data-testid="all-failed">
+    {{ t('dashboard.allFailed') }}
+  </p>
+  } @else {
+  <section class="dashboard__issues" [attr.aria-label]="t('dashboard.issuesTitle')">
+    <h2 class="dashboard__section-title">{{ t('dashboard.issuesTitle') }}</h2>
+
+    <!-- The all-clear, which is deliberately not one: what was found, then what that does
+         not mean. Only rendered when no check was withheld (see `nothingFound`). -->
+    @if (nothingFound()) {
+    <div class="dashboard__clear" data-testid="no-issues">
+      <p class="dashboard__clear-message">
+        {{ t('dashboard.noIssues', { count: examinedTotal() }) }}
+      </p>
+      <p class="dashboard__scope">{{ t('dashboard.noIssuesCaveat') }}</p>
+    </div>
+    } @for (item of sections(); track item.key) {
+    <article class="dashboard__flag" [attr.data-testid]="item.testid">
+      <h3 class="dashboard__flag-title">
+        {{ item.title }}
+        <!-- Icon + label, never colour alone (REQ-UX-17). -->
+        @if (item.total > 0) {
+        <span app-badge variant="warning" class="dashboard__flag-count">
+          <span class="tabular-nums">{{ item.total }}</span>
+        </span>
+        }
+      </h3>
+
+      <p class="dashboard__scope">{{ item.population }}</p>
+      @if (item.caveat) {
+      <p class="dashboard__scope">{{ item.caveat }}</p>
+      }
+
+      <!-- Withheld: the check is NOT shown, and the notice replaces both the rows and the
+           empty state. Saying "none found" here would be the lie. Each notice below is a
+           DIFFERENT claim rendered by the same <p class="dashboard__notice">, so each has a
+           name of its own. -->
+      @if (item.withheld) {
+      <p class="dashboard__notice" role="status" data-testid="withheld">
+        {{ t('dashboard.withheld.' + item.withheld, { collections: item.causes }) }}
+      </p>
+      } @else { @if (item.rows.length) {
+      <ul class="dashboard__rows">
+        @for (row of item.rows; track row.key) {
+        <li class="dashboard__row" data-testid="issue-row">
+          <!-- The deep link each acceptance criterion asks for: straight to the record
+               where the issue is fixed — and, because the row id is bare, the thing that
+               says WHICH record this row is. -->
+          <a class="dashboard__link" [routerLink]="row.to" data-testid="open-issue"
+            >{{ row.label }}</a
+          >
+          @if (row.meta) {
+          <span class="dashboard__row-meta">{{ row.meta }}</span>
+          }
+        </li>
+        }
+      </ul>
+      } @else {
+      <p class="dashboard__empty" data-testid="flag-empty">{{ item.empty }}</p>
+      } @if (item.total > item.rows.length) {
+      <p class="dashboard__notice" role="status" data-testid="issue-preview">
+        {{ t('dashboard.issuePreview', { shown: item.rows.length, count: item.total }) }}
+      </p>
+      }
+      <!-- Under-reporting, stated with its OWN cause: "the duties were not read to the end"
+           and "more ids than we may ask about" are different facts and a flag can be
+           subject to either alone. -->
+      @if (item.causes.length) {
+      <p class="dashboard__notice" role="status" data-testid="partial">
+        {{ t('dashboard.partial', { collections: item.causes }) }}
+      </p>
+      } @if (item.capped) {
+      <p class="dashboard__notice" role="status" data-testid="partial-capped">
+        {{ t('dashboard.partialCapped', { count: READINESS_LOOKUP_BOUND }) }}
+      </p>
+      } }
+    </article>
+    }
+  </section>
+
+  <!-- §6.5: quiet secondary tiles. A definition list, not cards — these are figures beside
+       the page's subject, not the subject. The `count-<collection>` id is on the VALUE: the
+       <dt> beside it is a static label and the number is the only thing a test reads. -->
+  <section class="dashboard__counts" [attr.aria-label]="t('dashboard.counts.title')">
+    <h2 class="dashboard__section-title">{{ t('dashboard.counts.title') }}</h2>
+    <dl class="dashboard__tiles">
+      @for (name of COLLECTIONS; track name) {
+      <div class="dashboard__tile">
+        <dt class="dashboard__tile-label">{{ t('nav.' + name) }}</dt>
+        <dd class="dashboard__tile-value tabular-nums" [attr.data-testid]="COUNT_TESTID[name]">
+          {{ countLabel(name) }}
+        </dd>
+      </div>
+      }
+    </dl>
+    <p class="dashboard__scope">{{ t('dashboard.counts.caveat') }}</p>
+  </section>
+  } }
+</div>

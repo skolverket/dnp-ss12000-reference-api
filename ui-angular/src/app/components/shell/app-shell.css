@@ -1,0 +1,143 @@
+:host {
+  display: contents;
+}
+
+.shell {
+  display: grid;
+  grid-template-columns: var(--size-sidebar) 1fr;
+  grid-template-rows: 1fr;
+  min-height: 100vh;
+}
+
+/*
+ * Skip link (REQ-UX-07): visually hidden until focused, then pinned top-left.
+ * Keeps --z-toast now that UC-INF-23 mounts a real toast layer on the same
+ * value: the two can never overlap (skip link top-left, toast viewport pinned
+ * bottom-right), and demoting this to --z-overlay would tie it with the mobile
+ * drawer and scrim, which come LATER in the DOM and would then paint over the
+ * one control that has to stay reachable. Sharing the top of the scale is the
+ * lesser evil; a dedicated token is a token-scale change, not this fix.
+ */
+.shell__skip-link {
+  position: absolute;
+  left: var(--space-2);
+  top: calc(-1 * var(--space-12));
+  z-index: var(--z-toast);
+  padding: var(--space-2) var(--space-4);
+  background-color: var(--color-surface);
+  border: var(--border-width) solid var(--color-border);
+  border-radius: var(--radius-sm);
+  color: var(--color-link);
+  text-decoration: none;
+}
+
+.shell__skip-link:focus {
+  top: var(--space-2);
+}
+
+/* Header only carries the mobile menu toggle; hidden on desktop. */
+.shell__header {
+  display: none;
+}
+
+.shell__menu-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: var(--space-2);
+  border: var(--border-width) solid var(--color-border);
+  border-radius: var(--radius-sm);
+  background-color: var(--color-surface);
+  color: var(--color-text);
+  cursor: pointer;
+}
+
+.shell__menu-icon {
+  width: var(--icon-size-md);
+  height: var(--icon-size-md);
+}
+
+.shell__aside {
+  border-right: var(--border-width) solid var(--color-border);
+  background-color: var(--color-surface);
+}
+
+.shell__scrim {
+  display: none;
+}
+
+.shell__drawer {
+  display: none;
+}
+
+.shell__content {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+/*
+ * The strip carrying the theme and language switchers, above the breadcrumbs in the content
+ * column. A flex row so the items can shrink-to-fit and sit at the trailing edge; the
+ * horizontal padding matches AppBreadcrumbs' so the two chrome rows line up, and there is
+ * no bottom padding or rule because the breadcrumbs below bring their own top spacing.
+ */
+.shell__utility {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-8) 0;
+}
+
+.shell__main {
+  flex: 1;
+  min-width: 0;
+}
+
+/*
+ * Below tablet: single column, sidebar becomes a toggleable overlay drawer.
+ * 768px mirrors --breakpoint-tablet in tokens.css (CSS @media cannot use var()).
+ */
+@media (max-width: 768px) {
+  .shell {
+    grid-template-columns: 1fr;
+  }
+
+  .shell__header {
+    display: flex;
+    align-items: center;
+    padding: var(--space-2) var(--space-4);
+    border-bottom: var(--border-width) solid var(--color-border);
+  }
+
+  .shell__aside {
+    display: none;
+  }
+
+  .shell__scrim[class] {
+    display: block;
+    position: fixed;
+    inset: 0;
+    z-index: var(--z-overlay);
+    background-color: var(--color-scrim);
+  }
+
+  .shell__drawer {
+    display: block;
+    position: fixed;
+    top: 0;
+    left: 0;
+    bottom: 0;
+    z-index: var(--z-overlay);
+    width: min(var(--size-sidebar), 80vw);
+    background-color: var(--color-surface);
+    border-right: var(--border-width) solid var(--color-border);
+    box-shadow: var(--elevation-overlay);
+    transform: translateX(-100%);
+    transition: transform var(--motion-duration) var(--motion-easing);
+  }
+
+  .shell__drawer--open {
+    transform: translateX(0);
+  }
+}

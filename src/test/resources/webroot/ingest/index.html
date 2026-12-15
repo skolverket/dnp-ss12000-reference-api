@@ -1,0 +1,17 @@
+<!doctype html>
+<!--
+  Test fixture only. Stands in for the built UI bundle so the /ui/ routing tests in
+  DataIngestGatewayVerticleTest are deterministic and pass with -Dskip.ui=true too.
+  It sits at exactly the path `mvn package` copies ui-angular/dist to (webroot/ingest), so it
+  still proves StaticHandler strips the /ui/ route path before resolving the web root.
+  target/test-classes precedes target/classes, so this shadows any real bundle.
+-->
+<html lang="sv">
+  <head>
+    <meta charset="UTF-8" />
+    <title>Skoladministration</title>
+  </head>
+  <body>
+    <div id="app"></div>
+  </body>
+</html>

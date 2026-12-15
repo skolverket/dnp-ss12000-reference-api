@@ -1,0 +1,44 @@
+<!--
+  data-testid (D23 / UC-INF-74 phase 4a): up to THREE of these panels are on one page, so
+  every id derives from the caller's `testidEntity` word — `<e>-panel` on the disclosure,
+  `<e>-row-<record id>` on each row, `open-<e>` on the row's link (a row's centre is inert
+  space, so the link needs its own id). Omitting the word renders no ids at all.
+-->
+<details class="related-entities" open [attr.data-testid]="testid(testidEntity() + '-panel')">
+  <summary class="related-entities__summary">{{ title() }}</summary>
+
+  <!-- Loading: content-shaped skeleton (REQ-UX-20), never an empty state. -->
+  @if (loading()) {
+  <app-skeleton class="related-entities__skeleton" [lines]="2" />
+  } @else if (failed()) {
+  <!-- Degraded read: the quiet notice REPLACES the empty state. -->
+  <p class="related-entities__notice" role="status">{{ t('relations.failed') }}</p>
+  } @else { @if (rows().length) {
+  <ul class="related-entities__list">
+    @for (row of rows(); track row.key) {
+    <li
+      class="related-entities__row"
+      [attr.data-testid]="testid(testidEntity() + '-row-' + row.key)"
+    >
+      <!-- REQ-REL-01: every row deep-links to the related record's detail page. -->
+      <a
+        class="related-entities__link"
+        [routerLink]="row.to"
+        [attr.data-testid]="testid('open-' + testidEntity())"
+        >{{ row.label }}</a
+      >
+      @if (row.meta) {
+      <span class="related-entities__meta">{{ row.meta }}</span>
+      }
+    </li>
+    }
+  </ul>
+  } @else {
+  <p class="related-entities__empty">{{ emptyText() }}</p>
+  }
+
+  <!-- The bound's honest scope while more rows exist. -->
+  @if (truncated()) {
+  <p class="related-entities__notice" role="status">{{ scopeNotice() }}</p>
+  } }
+</details>

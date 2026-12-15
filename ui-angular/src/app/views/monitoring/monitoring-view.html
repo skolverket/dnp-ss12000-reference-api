@@ -1,0 +1,19 @@
+<div class="monitoring">
+  <!--
+    The shell contributes NO heading: each panel already leads with its own <h1> and the
+    breadcrumb already reads "Övervakning".
+
+    AppTabs renders only the active panel's content, so opening this screen fetches the
+    log page only — statistics costs its first request when its tab is actually opened.
+  -->
+  <app-tabs
+    class="monitoring__tabs"
+    [tabs]="tabs()"
+    [value]="activeTab()"
+    [ariaLabel]="t('monitoring.tabsLabel')"
+    (valueChange)="setTab($event)"
+  >
+    <ng-template app-tab-panel="logs"><app-log-list-view /></ng-template>
+    <ng-template app-tab-panel="statistics"><app-statistics-list-view /></ng-template>
+  </app-tabs>
+</div>

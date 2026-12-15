@@ -1,0 +1,20 @@
+<!-- reka's CheckboxIndicator: the glyph exists only while checked or mixed. -->
+@switch (state()) { @case ('checked') {
+<svg
+  [lucideIcon]="icons.Check"
+  class="app-checkbox__glyph"
+  aria-hidden="true"
+  data-state="checked"
+  [attr.data-disabled]="disabled() ? '' : null"
+  style="pointer-events: none"
+></svg>
+} @case ('indeterminate') {
+<svg
+  [lucideIcon]="icons.Minus"
+  class="app-checkbox__glyph"
+  aria-hidden="true"
+  data-state="indeterminate"
+  [attr.data-disabled]="disabled() ? '' : null"
+  style="pointer-events: none"
+></svg>
+} }

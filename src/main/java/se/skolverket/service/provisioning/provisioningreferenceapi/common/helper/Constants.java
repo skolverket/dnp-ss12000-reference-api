@@ -17,6 +17,7 @@ public final class Constants {
   public static final String CONFIG_AUTH_JWT_CLAIM_LOCATION = "AUTH_JWT_CLAIM_LOCATION";
   public static final String CONFIG_AUTH_JWT_CLAIM_ORGANIZATION_ID = "AUTH_JWT_CLAIM_ORGANIZATION_ID";
   public static final String CONFIG_AUTH_JWT_CLAIM_LOCATION_DEFAULT = "http://localhost:8888";
+  public static final String CONFIG_ORGANISATION_NO = "ORGANISATION_NO";
 
   public static final String CONFIG_HTTP_TRUST_ALL = "HTTP_TRUST_ALL";
   public static final String CONFIG_HTTP_PROXY_HOST = "HTTP_PROXY_HOST";
@@ -36,6 +37,11 @@ public final class Constants {
   public static final String QP_META_CREATED_AFTER = "meta.created.after";
   public static final String QP_META_MODIFIED_BEFORE = "meta.modified.before";
   public static final String QP_META_MODIFIED_AFTER = "meta.modified.after";
+  // SS12000 /persons relationship filter (standard section "relationship.*"). Only the
+  // `enrolment` entity type is implemented - see PersonsHandler.requireSupportedRelationshipFilter.
+  public static final String QP_RELATIONSHIP_ORGANISATION = "relationship.organisation";
+  public static final String QP_RELATIONSHIP_ENTITY_TYPE = "relationship.entity.type";
+  public static final String RELATIONSHIP_ENTITY_TYPE_ENROLMENT = "enrolment";
 
   //Path parameters
   public static final String PP_SUBSCRIPTION_ID = "subscriptionId";
@@ -54,7 +60,16 @@ public final class Constants {
   public static final String DB_LESS_THAN_OR_EQUALS = "$lte";
   public static final String DB_MATCHES_ANY = "$in";
   public static final String DB_AND = "$and";
+  public static final String DB_OR = "$or";
   public static final String DB_DATE = "$date";
+  public static final String DB_REGEX = "$regex";
+  public static final String DB_OPTIONS = "$options";
+
+  //Lookup (batch fetch) keys
+  public static final String LOOKUP_PATH = "/lookup";
+  public static final String LOOKUP_IDS = "ids";
+  public static final String LOOKUP_CIVIC_NOS = "civicNos";
+  public static final String DATA = "data";
 
   //Bson
   public static final String BSON_ID = "_id";
@@ -74,5 +89,6 @@ public final class Constants {
 
 
   // JWT
-  public static final String JWT_REQUESTED_ACCESS_TYPE = "ss12000-api";
+  public static final String JWT_REQUESTED_ACCESS_TYPE_LOCATION = "ss12000-api";
+  public static final String JWT_REQUESTED_ACCESS_TYPE_ORGANISATION = "ss12000-api-organisation";
 }

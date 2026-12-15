@@ -1,0 +1,97 @@
+/* Rules every list page shares. Each page lists this file before its own stylesheet
+   (`styleUrls`), so a rule in the page file still wins. Add a page by adding its
+   class prefix to the selector lists. */
+
+:host {
+  display: block;
+}
+
+.org-list,
+.group-list,
+.duty-list,
+.activity-list,
+.person-list,
+.log-list {
+  padding: var(--space-8);
+}
+
+.org-list__header,
+.group-list__header,
+.duty-list__header,
+.activity-list__header,
+.person-list__header,
+.log-list__header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-4);
+  margin-bottom: var(--space-6);
+}
+
+.org-list__title,
+.group-list__title,
+.duty-list__title,
+.activity-list__title,
+.person-list__title,
+.log-list__title {
+  margin: 0;
+  font-size: var(--font-size-xl);
+  font-weight: var(--font-weight-semibold);
+  line-height: var(--line-height-tight);
+  color: var(--color-text);
+}
+
+/* Only the spacing down to the table is the list pages'; the row's own layout —
+   and the label/control alignment argument — is the shared .filter-row in
+   styles/base.css. */
+.filter-row {
+  margin-bottom: var(--space-6);
+}
+
+.duty-list__notice,
+.activity-list__notice,
+.log-list__notice {
+  margin: 0 0 var(--space-4);
+  font-size: var(--font-size-sm);
+  color: var(--color-text-muted);
+}
+
+.org-list__footer,
+.group-list__footer,
+.duty-list__footer,
+.activity-list__footer,
+.person-list__footer,
+.log-list__footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-4);
+  margin-top: var(--space-4);
+}
+
+.org-list__status,
+.group-list__status,
+.duty-list__status,
+.activity-list__status,
+.person-list__status,
+.log-list__status {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-3);
+}
+
+.org-list__count,
+.org-list__sort-scope,
+.group-list__count,
+.group-list__sort-scope,
+.duty-list__count,
+.duty-list__sort-scope,
+.activity-list__count,
+.activity-list__sort-scope,
+.person-list__count,
+.person-list__sort-scope,
+.log-list__count,
+.log-list__sort-scope {
+  font-size: var(--font-size-sm);
+  color: var(--color-text-muted);
+}

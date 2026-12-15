@@ -1,0 +1,125 @@
+<div class="duty-list">
+  <header class="duty-list__header">
+    <h1 class="duty-list__title">{{ t('duties.title') }}</h1>
+    <!-- The single primary action (REQ-UX-18). Hidden when the list is empty: the empty
+         state below then carries the one primary create action, under the SAME testid
+         (the two sites are mutually exclusive, so D23's uniqueness holds). -->
+    @if (!isEmpty()) {
+    <button app-button variant="primary" data-testid="create-duty" (click)="goToCreate()">
+      {{ t('duties.create') }}
+    </button>
+    }
+  </header>
+
+  <!-- Dependency-order empty state (REQ-UX-22 / UC-X-01): names what is missing
+       and offers the single primary create action. -->
+  @if (isEmpty()) {
+  <app-empty-state [message]="t('duties.empty')" [description]="t('duties.emptyDescription')">
+    <svg app-empty-state-icon [lucideIcon]="icons.Briefcase"></svg>
+    <button
+      app-button
+      app-empty-state-action
+      variant="primary"
+      data-testid="create-duty"
+      (click)="goToCreate()"
+    >
+      {{ t('duties.create') }}
+    </button>
+  </app-empty-state>
+  } @else {
+  <!-- The shared filters row (styles/base.css .filter-row) — one definition for
+       all six list screens, and the alignment argument lives with it. -->
+  <div class="filter-row">
+    <!-- Server-side dutyRole filter (§7.1): sends the SINGLE value
+         dutyRole=<role> (never an array) and resets paging on change. -->
+    <app-form-field [label]="t('duties.filters.dutyRole')">
+      <button
+        app-select
+        [value]="list.dutyRoleFilter()"
+        [options]="dutyRoleOptions()"
+        [placeholder]="t('duties.filters.allRoles')"
+        data-testid="filter-duty-role"
+        (valueChange)="list.applyDutyRole($event ?? '')"
+      ></button>
+    </app-form-field>
+
+    <!-- Client-side text filter over loaded rows (honest — §7.1 has no server
+         text filter for /duties). It matches the person and organisation
+         labels, i.e. what the rows actually show. -->
+    <app-form-field [label]="t('duties.filters.text')" [helper]="t('duties.filters.textHelper')">
+      <input
+        app-text-input
+        [(value)]="list.textFilter"
+        [placeholder]="t('duties.filters.textPlaceholder')"
+        data-testid="filter-text"
+      />
+    </app-form-field>
+
+    <div class="filter-row__actions">
+      @if (list.hasActiveFilter()) {
+      <button
+        app-button
+        variant="secondary"
+        data-testid="clear-filters"
+        (click)="list.clearFilters()"
+      >
+        {{ t('duties.filters.clear') }}
+      </button>
+      }
+    </div>
+  </div>
+
+  <!-- Degraded enrichment: a quiet notice, never a blocking error and never a
+       toast — the rows below still render and still deep-link. -->
+  @if (list.referencesFailed()) {
+  <p class="duty-list__notice" role="status">{{ t('duties.lookupFailed') }}</p>
+  }
+
+  <!-- UC-INF-29: the load failed, so we hold nothing. Unlike the `referencesFailed` notice
+       above (a degraded ENRICHMENT beside rows that render fine), this means there are no
+       rows. The filters stay above so a filter value that caused the failure can be
+       changed. Retry is `secondary`; the header keeps the one primary (REQ-UX-18). -->
+  @if (list.failed()) {
+  <app-list-load-error (retry)="list.load()" />
+  } @else {
+  <table
+    app-data-table
+    [columns]="columns()"
+    [rows]="list.visibleRows()"
+    [rowKey]="rowKey"
+    [loading]="list.loading()"
+    [sort]="list.sort()"
+    [emptyMessage]="t('duties.empty')"
+    rowClickable
+    [rowTo]="rowTo"
+    testidEntity="duty"
+    (sortChange)="onSort($event)"
+    (rowClick)="onRowClick($event)"
+  ></table>
+
+  <footer class="duty-list__footer">
+    <div class="duty-list__status">
+      <span class="duty-list__count tabular-nums">
+        {{ t('duties.loadedCount', { count: list.totalLoaded() }) }}
+      </span>
+      <!-- Scope of the client-side sort (UC-INF-09 / D1): gone once the cursor is exhausted. -->
+      @if (list.hasMore()) {
+      <span class="duty-list__sort-scope"> {{ t('duties.sortScope') }} </span>
+      }
+    </div>
+    <!-- A failed "Hämta fler" leaves the loaded rows and this button untouched: the rows
+         stay valid, so this IS the retry. -->
+    @if (list.hasMore()) {
+    <button
+      app-button
+      variant="secondary"
+      [loading]="list.loadingMore()"
+      data-testid="load-more"
+      (click)="list.loadMore()"
+    >
+      {{ t('duties.loadMore') }}
+    </button>
+    }
+  </footer>
+  } }
+</div>

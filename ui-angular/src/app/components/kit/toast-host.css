@@ -1,0 +1,139 @@
+/*
+ * Every element below is rendered by this component's own template, so the plain scoped rules
+ * match (toast-host.ts needed :deep() only because reka rendered the <ol> and <li>).
+ */
+:host {
+  display: contents;
+}
+
+/* reka's VisuallyHidden, for the announcement live region. */
+.toast__announce {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  border: 0;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+}
+
+.toast__viewport {
+  /* Reset the UA [popover] box (centred inset, border, background, colour, padding, overflow). */
+  inset: auto;
+  border: 0;
+  background: none;
+  color: inherit;
+  overflow: visible;
+
+  position: fixed;
+  right: 0;
+  bottom: 0;
+  z-index: var(--z-toast);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin: 0;
+  padding: var(--space-4);
+  list-style: none;
+  outline: none;
+}
+
+.toast {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  width: min(var(--size-toast), calc(100vw - var(--space-8)));
+  padding: var(--space-3) var(--space-4);
+  border: var(--border-width) solid;
+  border-radius: var(--radius-md);
+  background-color: var(--color-surface);
+  box-shadow: var(--elevation-card);
+}
+
+.toast[data-state='open'] {
+  animation: toast-in var(--motion-duration) var(--motion-easing);
+}
+
+.toast--success {
+  border-color: var(--color-success-border);
+  background-color: var(--color-success-bg);
+}
+
+.toast--success .toast__icon {
+  color: var(--color-success-text);
+}
+
+.toast--error {
+  border-color: var(--color-error-border);
+  background-color: var(--color-error-bg);
+}
+
+.toast--error .toast__icon {
+  color: var(--color-error-text);
+}
+
+.toast--info {
+  border-color: var(--color-info-border);
+  background-color: var(--color-info-bg);
+}
+
+.toast--info .toast__icon {
+  color: var(--color-info-text);
+}
+
+.toast__icon {
+  width: var(--icon-size-md);
+  height: var(--icon-size-md);
+  flex-shrink: 0;
+}
+
+.toast__message {
+  flex: 1;
+  margin: 0;
+  font-size: var(--font-size-sm);
+  color: var(--color-text);
+}
+
+.toast__action {
+  padding: var(--space-1) var(--space-2);
+  border: none;
+  border-radius: var(--radius-sm);
+  background: none;
+  font-family: inherit;
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-semibold);
+  color: var(--color-link);
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.toast__close {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: var(--space-1);
+  border: none;
+  border-radius: var(--radius-sm);
+  background: none;
+  color: var(--color-text-muted);
+  cursor: pointer;
+}
+
+.toast__close-icon {
+  width: var(--icon-size-sm);
+  height: var(--icon-size-sm);
+}
+
+@keyframes toast-in {
+  from {
+    opacity: 0;
+    transform: translateX(var(--space-8));
+  }
+
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}

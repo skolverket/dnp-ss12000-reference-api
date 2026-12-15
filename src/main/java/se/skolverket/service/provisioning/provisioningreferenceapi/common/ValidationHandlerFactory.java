@@ -12,6 +12,8 @@ import se.skolverket.service.provisioning.provisioningreferenceapi.common.except
 import java.util.List;
 import java.util.Objects;
 
+import static se.skolverket.service.provisioning.provisioningreferenceapi.common.helper.Constants.LOOKUP_PATH;
+
 @Slf4j
 public class ValidationHandlerFactory {
 
@@ -24,6 +26,13 @@ public class ValidationHandlerFactory {
     return routingContext -> {
       HttpMethod httpMethod = routingContext.request().method();
       if (!validHttpMethods.contains(httpMethod)) {
+        routingContext.next();
+        return;
+      }
+
+      // The batch lookup endpoint (POST /lookup) carries a query body ({"ids":[...]}),
+      // not an entity, so it must not be validated against the resource schema.
+      if (routingContext.request().path().endsWith(LOOKUP_PATH)) {
         routingContext.next();
         return;
       }

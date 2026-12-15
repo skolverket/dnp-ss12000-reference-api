@@ -1,0 +1,31 @@
+/* The host is reka's TabsRoot div. */
+:host {
+  display: block;
+}
+
+.app-tabs__list {
+  display: flex;
+  gap: var(--space-4);
+  border-bottom: var(--border-width) solid var(--color-border);
+}
+
+.app-tabs__trigger {
+  padding: var(--space-2) var(--space-1);
+  margin-bottom: calc(-1 * var(--border-width));
+  border: none;
+  border-bottom: var(--focus-ring-width) solid transparent;
+  background: none;
+  font-family: inherit;
+  font-size: var(--font-size-sm);
+  color: var(--color-text-muted);
+  cursor: pointer;
+}
+
+.app-tabs__trigger[data-state='active'] {
+  color: var(--color-text);
+  border-bottom-color: var(--color-brand-600);
+}
+
+.app-tabs__content {
+  padding-top: var(--space-4);
+}

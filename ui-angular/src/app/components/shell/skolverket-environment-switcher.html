@@ -1,0 +1,43 @@
+<!--
+  A gear and a small select. `aria-label` rather than a visible label; every option names
+  Skolverket itself ("Skolverket: produktion"), so the trigger says what it sets without one.
+  The id is `{instance}-…`: this sits in AppSidebar, which AppShell renders twice.
+-->
+<div class="skolverket-environment-switcher">
+  <svg
+    [lucideIcon]="icons.Settings"
+    class="skolverket-environment-switcher__icon"
+    aria-hidden="true"
+  ></svg>
+  <button
+    app-select
+    [value]="environment()"
+    [options]="options()"
+    [attr.aria-label]="t('activities.skolverket.environment')"
+    [attr.data-testid]="instance() + '-skolverket-environment'"
+    (valueChange)="select($event)"
+  ></button>
+</div>
+<!-- `custom`: the address to read from instead. Stored on commit; one that is not a usable
+     http(s) address is refused here and the previous one stays in force. -->
+@if (environment() === 'custom') {
+<input
+  app-text-input
+  class="skolverket-environment-switcher__url"
+  type="url"
+  [value]="customUrl()"
+  placeholder="https://…"
+  [attr.aria-label]="t('activities.skolverket.customUrl')"
+  [attr.aria-invalid]="customUrlInvalid() || null"
+  [attr.data-testid]="instance() + '-skolverket-custom-url'"
+  (change)="saveCustomUrl($any($event.target).value)"
+/>
+@if (customUrlInvalid()) {
+<p
+  class="skolverket-environment-switcher__error"
+  role="alert"
+  [attr.data-testid]="instance() + '-skolverket-custom-url-error'"
+>
+  {{ t('activities.skolverket.customUrlInvalid') }}
+</p>
+} }

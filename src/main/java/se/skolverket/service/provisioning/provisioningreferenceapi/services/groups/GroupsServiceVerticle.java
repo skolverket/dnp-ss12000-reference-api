@@ -17,6 +17,7 @@ import io.vertx.serviceproxy.ServiceBinder;
 import lombok.extern.slf4j.Slf4j;
 import se.skolverket.service.provisioning.provisioningreferenceapi.common.AbstractHttpServiceVerticle;
 import se.skolverket.service.provisioning.provisioningreferenceapi.common.ValidationHandlerFactory;
+import se.skolverket.service.provisioning.provisioningreferenceapi.common.handler.LookupHandler;
 import se.skolverket.service.provisioning.provisioningreferenceapi.services.deletedentities.DeletedEntitiesService;
 import se.skolverket.service.provisioning.provisioningreferenceapi.services.groups.database.impl.GroupsDatabaseServiceImpl;
 import se.skolverket.service.provisioning.provisioningreferenceapi.services.groups.handler.GroupsHandler;
@@ -53,14 +54,15 @@ public class GroupsServiceVerticle extends AbstractHttpServiceVerticle {
     DeletedEntitiesService deletedEntitiesService = DeletedEntitiesService.createProxy(vertx);
     PersonsService personsService = PersonsService.createProxy(vertx);
     SubscriptionsService subscriptionsService = SubscriptionsService.createProxy(vertx);
-    GroupsServiceImpl streamingGroupsService = new GroupsServiceImpl(new GroupsDatabaseServiceImpl(mongoClient),
+    GroupsDatabaseServiceImpl groupsDatabaseService = new GroupsDatabaseServiceImpl(mongoClient);
+    GroupsServiceImpl streamingGroupsService = new GroupsServiceImpl(groupsDatabaseService,
       deletedEntitiesService, personsService, subscriptionsService);
 
     //Register the handler
     MessageConsumer<JsonObject> consumer = bindService(streamingGroupsService);
 
     Router router = Router.router(vertx);
-    setRoutes(router, streamingGroupsService, validator);
+    setRoutes(router, streamingGroupsService, groupsDatabaseService, validator);
 
     createHttpServer(router)
       .onComplete(startPromise);
@@ -72,12 +74,13 @@ public class GroupsServiceVerticle extends AbstractHttpServiceVerticle {
       .register(GroupsService.class, groupsService);
   }
 
-  private void setRoutes(Router router, GroupsServiceImpl groupsService, Validator validator) {
+  private void setRoutes(Router router, GroupsServiceImpl groupsService, GroupsDatabaseServiceImpl groupsDatabaseService, Validator validator) {
     router.route().handler(LoggerHandler.create());
     router.route().handler(BodyHandler.create());
     router.route().blockingHandler(ValidationHandlerFactory.create(validator));
     router.get("/").handler(GroupsHandler.getGroups(groupsService));
     router.get("/:" + PP_ID).handler(GroupsHandler.getGroupByGroupIds(groupsService));
+    router.post("/lookup").handler(LookupHandler.lookup(groupsDatabaseService::findGroupsByGroupId));
     router.post("/").handler(GroupsHandler.postGroups(groupsService));
     router.put("/").handler(GroupsHandler.putGroups(groupsService));
     router.delete("/").handler(GroupsHandler.deleteGroups(groupsService));

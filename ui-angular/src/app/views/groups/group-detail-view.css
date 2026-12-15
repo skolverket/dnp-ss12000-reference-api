@@ -1,0 +1,132 @@
+.group-detail__subtitle {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  margin: var(--space-1) 0 0;
+  font-size: var(--font-size-md);
+  color: var(--color-text-muted);
+}
+
+.group-detail__schooltype {
+  font-size: var(--font-size-sm);
+}
+
+/* Section header row: the quiet title plus the section's own toggle. */
+.group-detail__section-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-4);
+}
+
+/* D27: the organisation chip and its dangling-reference marker on one baseline — the
+   same shape `__member-body` below gives a roster row, minus a font-size, because this
+   chip must keep the size it already had. */
+.group-detail__reference {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-3);
+  min-width: 0;
+}
+
+/* An unresolvable organisation reference: quiet, and the same weight as the member
+   marker below so the two degraded states read alike. */
+.group-detail__reference-missing {
+  font-size: var(--font-size-xs);
+  color: var(--color-warning-text);
+}
+
+.group-detail__member {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+/* Name + quiet disambiguator on one baseline, the same shape as a picker option. */
+.group-detail__member-body {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-3);
+  min-width: 0;
+}
+
+/* Placeholder for a name the lookup has not resolved yet: sized like a short
+   name so the row does not jump when the real one arrives. */
+.group-detail__member-skeleton {
+  width: 16ch;
+}
+
+.group-detail__member-civic {
+  font-size: var(--font-size-xs);
+  color: var(--color-text-muted);
+}
+
+/* An unresolvable member: quiet, but distinguishable from the masked civicNo. */
+.group-detail__member-missing {
+  font-size: var(--font-size-xs);
+  color: var(--color-warning-text);
+}
+
+.group-detail__member-remove {
+  margin-inline-start: auto;
+}
+
+.group-detail__row-icon {
+  width: var(--icon-size-sm);
+  height: var(--icon-size-sm);
+}
+
+.group-detail__members-edit {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  margin-top: var(--space-4);
+}
+
+.group-detail__notice {
+  margin: 0;
+  font-size: var(--font-size-sm);
+  color: var(--color-text-muted);
+}
+
+/* Soft member / school-type warning — WARNING tokens, never error (REQ-UX-17). The same box
+   as the forms' `__warning` in form-view.css, which a detail view does not load. */
+.group-detail__warning {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-2);
+  margin: 0;
+  padding: var(--space-3);
+  border: var(--border-width) solid var(--color-warning-border);
+  border-radius: var(--radius-sm);
+  background-color: var(--color-warning-bg);
+  font-size: var(--font-size-sm);
+  line-height: var(--line-height-normal);
+  color: var(--color-warning-text);
+}
+
+.group-detail__warning .group-detail__row-icon {
+  flex-shrink: 0;
+}
+
+/* D27: this notice sits DIRECTLY under the chip, where the members one follows a gapped
+   list — so it brings the separation that list already had. */
+.group-detail__reference-notice {
+  margin-top: var(--space-3);
+}
+
+.group-detail__members-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--space-2);
+}
+
+.group-detail__members {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: var(--font-size-sm);
+}

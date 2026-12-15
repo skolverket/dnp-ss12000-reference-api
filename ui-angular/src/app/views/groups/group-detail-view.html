@@ -1,0 +1,270 @@
+<div class="group-detail">
+  <!-- Loading: content-shaped skeleton (REQ-UX-20). -->
+  @if (loading()) {
+  <div class="group-detail__skeleton">
+    <app-skeleton class="group-detail__skeleton-title" />
+    <app-skeleton />
+    <app-skeleton />
+  </div>
+  } @else if (failed() || !group()) {
+  <!--
+    data-testid (D23 / UC-INF-74 phase 4b-ii) — the inherited detail triad: bare `back`,
+    `delete`, `edit`. `back` lives in this not-found branch and `delete`/`edit` in the loaded
+    header, so no state renders more than one of them.
+  -->
+  <!-- Error / not-found fallback with a back link (never stranded, REQ-UX-10). -->
+  <app-empty-state [message]="t('groups.detail.notFound')">
+    <button
+      app-button
+      app-empty-state-action
+      variant="secondary"
+      data-testid="back"
+      (click)="goBack()"
+    >
+      {{ t('groups.detail.back') }}
+    </button>
+  </app-empty-state>
+  } @else if (group(); as group) {
+  <!-- Identity header leads (REQ-UX-18): displayName + groupType label + schoolType when set. -->
+  <header class="group-detail__header">
+    <div class="group-detail__identity">
+      <h1 class="group-detail__title">{{ group.displayName }}</h1>
+      <p class="group-detail__subtitle">
+        <span>{{ groupTypeLabel() }}</span>
+        @if (group.schoolType) {
+        <span class="group-detail__schooltype"> {{ group.schoolType }} </span>
+        }
+      </p>
+    </div>
+    <!-- REQ-UX-18: exactly ONE filled button at a time. While the memberships editor is
+         open its own Save takes primacy, so Redigera steps down to secondary. -->
+    <div class="group-detail__actions">
+      <button app-button variant="secondary" data-testid="delete" (click)="deleteOpen.set(true)">
+        {{ t('groups.detail.delete') }}
+      </button>
+      <button
+        app-button
+        [variant]="editingMembers() ? 'secondary' : 'primary'"
+        data-testid="edit"
+        (click)="goToEdit()"
+      >
+        {{ t('groups.detail.edit') }}
+      </button>
+    </div>
+  </header>
+
+  <!-- Organisation chip → the org detail, NAMED by the one-call lookup (UC-INF-48). -->
+  <section class="group-detail__section">
+    <h2 class="group-detail__section-title">{{ t('groups.detail.organisation') }}</h2>
+    <!-- D27: the chip plus the marker for a reference the lookup answered about but omitted. -->
+    <div class="group-detail__reference">
+      <a class="group-detail__link" [routerLink]="['/organisations', group.organisation.id]">
+        {{ organisationNames.organisationLabel(group.organisation) }}
+      </a>
+      @if (organisationNames.isOrganisationMissing(group.organisation)) {
+      <span class="group-detail__reference-missing">
+        {{ t('groups.detail.organisationMissing') }}
+      </span>
+      }
+    </div>
+    <!-- D27, the other degraded state: the lookup never answered. Quiet, never a toast. -->
+    @if (organisationLookupFailed()) {
+    <p class="group-detail__notice group-detail__reference-notice" role="status">
+      {{ t('groups.detail.organisationLookupFailed') }}
+    </p>
+    }
+  </section>
+
+  <!-- Memberships: each person links to its detail, named by the UC-GRP-06 batch lookup and
+       disambiguated by a masked civicNo. UC-GRP-03 turns the section into an editor in place.
+       Rows carry `member-row-<person id>` (never the positional track key); `open-member`
+       and `remove-member` are bare and reached THROUGH the row. -->
+  <section class="group-detail__section">
+    <div class="group-detail__section-head">
+      <h2 class="group-detail__section-title">
+        {{ t('groups.detail.members.title', { count: memberCount() }) }}
+      </h2>
+      @if (!editingMembers()) {
+      <button
+        app-button
+        variant="secondary"
+        data-testid="manage-members"
+        (click)="startMemberEdit()"
+      >
+        {{ t('groups.detail.members.manage') }}
+      </button>
+      }
+    </div>
+
+    @if (memberCount() > 0) {
+    <ul class="group-detail__members">
+      @for ( membership of shownMembers(); track memberRowId(membership) + '-' + i; let i = $index )
+      {
+      <li class="group-detail__member" [attr.data-testid]="'member-row-' + memberRowId(membership)">
+        <div class="group-detail__member-body">
+          <!-- Skeleton only while the lookup could still turn a bare id into a name. -->
+          @if (isMemberNamePending(membership)) {
+          <app-skeleton class="group-detail__member-skeleton" />
+          } @else if (!editingMembers() && membership.person) {
+          <!-- In edit mode the name is plain text: following a link would discard the
+               pending roster; a personless row has no person to open. -->
+          <a
+            class="group-detail__link"
+            data-testid="open-member"
+            [routerLink]="['/persons', membership.person.id]"
+          >
+            {{ memberLabel(membership) }}
+          </a>
+          } @else {
+          <span>{{ memberLabel(membership) }}</span>
+          }
+          <!-- The row's ONE quiet marker, in three mutually exclusive states. -->
+          @if (!membership.person) {
+          <span class="group-detail__member-missing">
+            {{ t('groups.detail.members.noPerson') }}
+          </span>
+          } @else if (memberCivicNo(membership)) {
+          <span class="group-detail__member-civic tabular-nums">
+            {{ memberCivicNo(membership) }}
+          </span>
+          } @else if (isMemberMissing(membership)) {
+          <span class="group-detail__member-missing">
+            {{ t('groups.detail.members.missing') }}
+          </span>
+          }
+        </div>
+        @if (editingMembers()) {
+        <button
+          app-button
+          variant="secondary"
+          class="group-detail__member-remove"
+          data-testid="remove-member"
+          [attr.aria-label]="
+            t('groups.detail.members.removeLabel', { name: memberLabel(membership) })
+          "
+          (click)="removeMember(i)"
+        >
+          <svg [lucideIcon]="icons.Trash2" class="group-detail__row-icon" aria-hidden="true"></svg>
+        </button>
+        }
+      </li>
+      }
+    </ul>
+    } @else {
+    <p class="group-detail__empty">{{ t('groups.detail.members.empty') }}</p>
+    }
+
+    <!-- UC-GRP-06 degraded: a quiet inline notice, never a blocking error and never a toast. -->
+    @if (membersLookupFailed()) {
+    <p class="group-detail__notice" role="status">{{ t('groups.detail.members.lookupFailed') }}</p>
+    }
+
+    <!-- Edit mode: the canonical person ReferencePicker plus section-scoped Spara / Avbryt
+         (`save-members` / `cancel-members`, qualified so they never read as SaveBar's). -->
+    @if (editingMembers()) {
+    <div class="group-detail__members-edit">
+      <app-form-field [label]="t('groups.detail.members.add')" testid="add-member">
+        <app-reference-picker
+          [(value)]="pickedPersonId"
+          [source]="personSrc"
+          [placeholder]="t('groups.detail.members.addPlaceholder')"
+          (selected)="onPersonSelected($event)"
+        />
+      </app-form-field>
+      @if (duplicateNotice()) {
+      <p class="group-detail__notice" role="status">{{ t('groups.detail.members.duplicate') }}</p>
+      }
+      <!-- Soft, NON-blocking (warning tokens): persons picked in this edit with no enrolment in
+           the group's school type. Staff have none, so it must never block the save. -->
+      @if (membersNotEnrolled().length > 0) {
+      <p class="group-detail__warning" role="status" data-testid="members-not-enrolled">
+        <svg
+          [lucideIcon]="icons.TriangleAlert"
+          class="group-detail__row-icon"
+          aria-hidden="true"
+        ></svg>
+        <span
+          >{{ t('groups.membersNotEnrolled', { schoolType: group.schoolType, persons:
+          membersNotEnrolled().join(', ') }) }}</span
+        >
+      </p>
+      }
+      <div class="group-detail__members-actions">
+        <!-- Avbryt is disabled for the UC-INF-21 check as well as the write: cancelling
+             mid-check would leave the guard building its PUT from an emptied roster. -->
+        <button
+          app-button
+          variant="secondary"
+          data-testid="cancel-members"
+          [disabled]="savingMembers() || memberGuard.checking()"
+          (click)="exitMemberEdit()"
+        >
+          {{ t('groups.detail.members.cancel') }}
+        </button>
+        <!-- Spara spins for BOTH round-trips of one save: the check and the PUT. -->
+        <button
+          app-button
+          variant="primary"
+          data-testid="save-members"
+          [loading]="savingMembers() || memberGuard.checking()"
+          (click)="saveMembers()"
+        >
+          {{ t('groups.detail.members.save') }}
+        </button>
+      </div>
+    </div>
+    }
+  </section>
+
+  <!-- Quiet metadata section (REQ-UX-18): ids/dates in tabular figures. -->
+  <section class="group-detail__section">
+    <h2 class="group-detail__section-title">{{ t('groups.detail.metadata') }}</h2>
+    <dl class="group-detail__grid">
+      <div class="group-detail__row">
+        <dt class="group-detail__term">{{ t('groups.detail.id') }}</dt>
+        <dd class="group-detail__def tabular-nums">{{ group.id }}</dd>
+      </div>
+      <div class="group-detail__row">
+        <dt class="group-detail__term">{{ t('groups.detail.created') }}</dt>
+        <dd class="group-detail__def tabular-nums">
+          {{ formatDateTime(group.meta?.created) || '—' }}
+        </dd>
+      </div>
+      <div class="group-detail__row">
+        <dt class="group-detail__term">{{ t('groups.detail.modified') }}</dt>
+        <dd class="group-detail__def tabular-nums">
+          {{ formatDateTime(group.meta?.modified) || '—' }}
+        </dd>
+      </div>
+    </dl>
+  </section>
+
+  <!-- UC-GRP-05: typed-confirmation delete (REQ-UX-08) via the shared gate. -->
+  <app-typed-delete-dialog
+    [(open)]="deleteOpen"
+    [title]="t('groups.deleteConfirm.title')"
+    [body]="t('groups.deleteConfirm.body', { name: group.displayName })"
+    [warning]="t('groups.deleteConfirm.warning')"
+    [inputLabel]="t('groups.deleteConfirm.label', { name: group.displayName })"
+    [helper]="t('groups.deleteConfirm.helper')"
+    [confirmLabel]="t('groups.deleteConfirm.confirm')"
+    [cancelLabel]="t('groups.deleteConfirm.cancel')"
+    [matchText]="group.displayName"
+    [loading]="deleting()"
+    (confirm)="onDeleteConfirm()"
+  />
+
+  <!-- UC-INF-21: the stale-edit warning for the ROSTER save, shown INSTEAD of the PUT.
+       No cancel handler by design (see useStaleEditGuard). -->
+  <app-stale-edit-dialog
+    [(open)]="memberGuard.dialogOpen"
+    (saveAnyway)="memberGuard.onSaveAnyway()"
+    (reload)="memberGuard.onReload()"
+  />
+
+  <!-- TODO(REQ-REL-01): activities in this group panel (GET /activities?group={id}). -->
+
+  <!-- UC-MON-04 / REQ-REL-03: the mandatory Related-logs panel. Adds no button. -->
+  <app-related-logs-panel resourceType="Group" [resourceId]="group.id" />
+  }
+</div>

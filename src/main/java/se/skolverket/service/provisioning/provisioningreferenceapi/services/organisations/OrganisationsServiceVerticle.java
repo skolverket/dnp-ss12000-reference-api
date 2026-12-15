@@ -17,6 +17,7 @@ import io.vertx.serviceproxy.ServiceBinder;
 import lombok.extern.slf4j.Slf4j;
 import se.skolverket.service.provisioning.provisioningreferenceapi.common.AbstractHttpServiceVerticle;
 import se.skolverket.service.provisioning.provisioningreferenceapi.common.ValidationHandlerFactory;
+import se.skolverket.service.provisioning.provisioningreferenceapi.common.handler.LookupHandler;
 import se.skolverket.service.provisioning.provisioningreferenceapi.services.deletedentities.DeletedEntitiesService;
 import se.skolverket.service.provisioning.provisioningreferenceapi.services.organisations.database.impl.OrganisationsDatabaseServiceImpl;
 import se.skolverket.service.provisioning.provisioningreferenceapi.services.organisations.handler.OrganisationsHandler;
@@ -61,18 +62,19 @@ public class OrganisationsServiceVerticle extends AbstractHttpServiceVerticle {
       .register(OrganisationsService.class, streamingOrganisationsService);
 
     Router router = Router.router(vertx);
-    setRoutes(router, streamingOrganisationsService, validator);
+    setRoutes(router, streamingOrganisationsService, organisationsDatabaseService, validator);
 
     createHttpServer(router)
       .onComplete(startPromise);
   }
 
-  private void setRoutes(Router router, OrganisationsServiceImpl organisationsService, Validator validator) {
+  private void setRoutes(Router router, OrganisationsServiceImpl organisationsService, OrganisationsDatabaseServiceImpl organisationsDatabaseService, Validator validator) {
     router.route().handler(LoggerHandler.create());
     router.route().handler(BodyHandler.create());
     router.route().blockingHandler(ValidationHandlerFactory.create(validator));
     router.get("/").handler(OrganisationsHandler.get(organisationsService));
     router.get("/:" + PP_ID).handler(OrganisationsHandler.getByIds(organisationsService));
+    router.post("/lookup").handler(LookupHandler.lookup(organisationsDatabaseService::findOrganisationsByIds));
     router.post("/").handler(OrganisationsHandler.post(organisationsService));
     router.put("/").handler(OrganisationsHandler.put(organisationsService));
     router.delete("/").handler(OrganisationsHandler.delete(organisationsService));

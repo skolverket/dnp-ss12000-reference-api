@@ -1,0 +1,111 @@
+:host {
+  width: 100%;
+  table-layout: fixed;
+  border-collapse: collapse;
+  font-size: var(--font-size-sm);
+}
+
+.data-table__th {
+  padding: var(--space-2) var(--space-3);
+  border-bottom: var(--border-width) solid var(--color-border);
+  text-align: left;
+  font-weight: var(--font-weight-semibold);
+  color: var(--color-text-muted);
+}
+
+.data-table__th--numeric {
+  text-align: right;
+}
+
+.data-table__sort {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  padding: 0;
+  border: none;
+  background: none;
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+}
+
+.data-table__sort-icon {
+  width: var(--icon-size-sm);
+  height: var(--icon-size-sm);
+  flex-shrink: 0;
+}
+
+.data-table__td {
+  padding: var(--space-3);
+  border-bottom: var(--border-width) solid var(--color-gray-200);
+  color: var(--color-text);
+}
+
+.data-table__td--numeric {
+  text-align: right;
+}
+
+.data-table__td--actions {
+  text-align: right;
+}
+
+.data-table__td--empty {
+  border-bottom: var(--border-width) solid var(--color-gray-200);
+}
+
+.data-table__row--clickable {
+  cursor: pointer;
+}
+
+.data-table__row--clickable:hover {
+  background-color: var(--color-surface-muted);
+}
+
+.data-table__row--clickable:focus-visible {
+  outline: var(--focus-ring-width) solid var(--color-brand-600);
+  outline-offset: calc(-1 * var(--focus-ring-width));
+}
+
+/*
+ * The selection column must declare its own width. `table-layout: fixed` above splits
+ * the table evenly between columns that do not, and the per-column `width` option lives
+ * on DataTableColumn (see types.ts) — the selection column has no such entry, so this
+ * file is the only place that can size it, or it takes a data column's share.
+ *
+ * Wide enough for the box plus the horizontal padding the `.data-table__td`/`__th` rules
+ * above already apply, expressed in the same tokens they use.
+ */
+.data-table__cell--select {
+  width: calc(var(--icon-size-md) + 2 * var(--space-3));
+}
+
+.data-table__cell-text {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/*
+ * The row's real link (`rowTo`). Colour comes from the one global `a` rule in
+ * styles/base.css and the focus ring from the global `:focus-visible` there, so the only
+ * thing this rule owns is the underline: a whole column of them fights the table's
+ * hairline rules, so it is held back until hover — the same treatment
+ * related-entities-panel.ts's `__link` already uses for a link in a dense list.
+ */
+.data-table__row-link {
+  text-decoration: none;
+}
+
+.data-table__row-link:hover {
+  text-decoration: underline;
+}
+
+/*
+ * Pull the focus ring INSIDE the cell, exactly as `.data-table__row--clickable` does for
+ * the focusable row above: the link is a block box filling the cell, so the global
+ * positive `--focus-ring-offset` would draw the ring under the neighbouring column.
+ */
+.data-table__row-link:focus-visible {
+  outline-offset: calc(-1 * var(--focus-ring-width));
+}

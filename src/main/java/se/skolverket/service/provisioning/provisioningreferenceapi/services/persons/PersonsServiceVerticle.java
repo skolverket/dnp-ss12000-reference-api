@@ -63,18 +63,19 @@ public class PersonsServiceVerticle extends AbstractHttpServiceVerticle {
       .register(PersonsService.class, streamingPersonsService);
 
     Router router = Router.router(vertx);
-    setRoutes(router, streamingPersonsService, validator);
+    setRoutes(router, streamingPersonsService, personsDatabaseService, validator);
 
     createHttpServer(router)
       .onComplete(startPromise);
   }
 
-  private void setRoutes(Router router, PersonsServiceImpl personsService, Validator validator) {
+  private void setRoutes(Router router, PersonsServiceImpl personsService, PersonsDatabaseService personsDatabaseService, Validator validator) {
     router.route().handler(LoggerHandler.create());
     router.route().handler(BodyHandler.create());
     router.route().blockingHandler(ValidationHandlerFactory.create(validator));
     router.get("/").handler(PersonsHandler.getPersons(personsService));
     router.get("/:" + PP_ID).handler(PersonsHandler.getPersonByPersonIds(personsService));
+    router.post("/lookup").handler(PersonsHandler.lookupPersons(personsDatabaseService));
     router.post("/").handler(PersonsHandler.postPersons(personsService));
     router.put("/").handler(PersonsHandler.putPersons(personsService));
     router.delete("/").handler(PersonsHandler.deletePersons(personsService));

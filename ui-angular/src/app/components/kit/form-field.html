@@ -1,0 +1,15 @@
+<div class="form-field">
+  <label class="form-field__label" [attr.for]="fieldId()"
+    >{{ label() }}@if (required()) {<span class="form-field__required" aria-hidden="true">*</span
+    >}</label
+  >
+  <ng-content />
+  @if (helper()) {
+  <p [id]="fieldId() + '-helper'" class="form-field__helper">{{ helper() }}</p>
+  } @if (error()) {
+  <p [id]="fieldId() + '-error'" class="form-field__error" [attr.data-testid]="errorTestid()">
+    <svg [lucideIcon]="icons.CircleAlert" class="form-field__error-icon" aria-hidden="true"></svg>
+    <span>{{ error() }}</span>
+  </p>
+  }
+</div>

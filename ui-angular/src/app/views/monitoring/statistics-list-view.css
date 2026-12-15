@@ -1,0 +1,131 @@
+.statistics {
+  padding: var(--space-8);
+}
+
+.statistics__header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-4);
+  margin-bottom: var(--space-6);
+}
+
+.statistics__title {
+  margin: 0;
+  font-size: var(--font-size-xl);
+  font-weight: var(--font-weight-semibold);
+  line-height: var(--line-height-tight);
+  color: var(--color-text);
+}
+
+/* A section divider rather than a box — REQ-UX-18 prefers dividers to boxes-in-boxes. */
+.statistics__chart {
+  margin-bottom: var(--space-6);
+  padding-bottom: var(--space-6);
+  border-bottom: var(--border-width) solid var(--color-border);
+}
+
+.statistics__chart-title {
+  margin: 0 0 var(--space-1);
+  font-size: var(--font-size-md);
+  font-weight: var(--font-weight-semibold);
+  color: var(--color-text);
+}
+
+.statistics__chart-caption {
+  margin: 0 0 var(--space-1);
+  font-size: var(--font-size-sm);
+  color: var(--color-text-muted);
+}
+
+.statistics__groups,
+.statistics__bars {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.statistics__groups {
+  display: grid;
+  gap: var(--space-4);
+  margin-top: var(--space-4);
+}
+
+.statistics__group-label {
+  margin: 0 0 var(--space-2);
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-semibold);
+  color: var(--color-text);
+}
+
+.statistics__bars {
+  display: grid;
+  gap: var(--space-1);
+}
+
+/*
+ * label | bar | number. The label and the number are fixed columns so the bars all
+ * start and end at the same x across every group — that alignment is what makes the
+ * lengths comparable at a glance.
+ */
+.statistics__bar {
+  display: grid;
+  grid-template-columns: 8rem 1fr 4rem;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.statistics__bar-label {
+  font-size: var(--font-size-sm);
+  color: var(--color-text-muted);
+}
+
+/*
+ * The rail is always drawn, so a genuine 0 reads as an empty bar rather than as a
+ * missing row.
+ */
+.statistics__bar-track {
+  height: var(--space-3);
+  border-radius: var(--radius-sm);
+  background-color: var(--color-gray-100);
+}
+
+/*
+ * NEUTRAL gray, not the brand hue: REQ-UX-17 reserves the brand for interactive
+ * elements and gives everything else neutral gray, and colour here would carry no
+ * meaning anyway — each bar is identified by the text label beside it, so the three
+ * kinds need no hue to tell them apart.
+ */
+.statistics__bar-fill {
+  display: block;
+  height: 100%;
+  min-width: 0;
+  border-radius: var(--radius-sm);
+  background-color: var(--color-gray-600);
+}
+
+.statistics__bar-value {
+  font-size: var(--font-size-sm);
+  text-align: right;
+  color: var(--color-text);
+}
+
+.statistics__footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-4);
+  margin-top: var(--space-4);
+}
+
+.statistics__status {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-3);
+}
+
+.statistics__count,
+.statistics__sort-scope {
+  font-size: var(--font-size-sm);
+  color: var(--color-text-muted);
+}

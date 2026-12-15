@@ -1,0 +1,120 @@
+/* A box-less host: the <dialog> lives in the top layer. */
+:host {
+  display: contents;
+}
+
+/* reka's overlay div is the dialog's ::backdrop. */
+.app-drawer__content::backdrop {
+  background-color: var(--color-scrim);
+  /* prevent-page-scroll-under-modal-dialog: a scroll container that contains its scroll */
+  overflow: hidden;
+  overscroll-behavior: contain;
+}
+
+.app-drawer__content[data-state='open']::backdrop {
+  animation: app-drawer-fade-in var(--motion-duration-fast) var(--motion-easing);
+}
+
+.app-drawer__content {
+  /* Reset the UA dialog box (inset, margin, border, padding, size caps) reka's div did not have. */
+  inset: auto;
+  max-width: none;
+  max-height: none;
+  height: auto;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  color: inherit;
+  overscroll-behavior: contain;
+
+  position: fixed;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  z-index: var(--z-overlay);
+  flex-direction: column;
+  width: min(var(--size-drawer), 100vw);
+  background-color: var(--color-surface);
+  box-shadow: var(--elevation-overlay);
+}
+
+/* `display` only on the open dialog (dialog guide): it would override the closed state. */
+.app-drawer__content[open] {
+  display: flex;
+}
+
+.app-drawer__content[data-state='open'] {
+  animation: app-drawer-in var(--motion-duration) var(--motion-easing);
+}
+
+.app-drawer__header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  padding: var(--space-4) var(--space-6);
+  border-bottom: var(--border-width) solid var(--color-border);
+}
+
+.app-drawer__title {
+  margin: 0;
+  font-size: var(--font-size-lg);
+  font-weight: var(--font-weight-semibold);
+  line-height: var(--line-height-tight);
+  color: var(--color-text);
+}
+
+.app-drawer__close {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: var(--space-1);
+  border: none;
+  border-radius: var(--radius-sm);
+  background: none;
+  color: var(--color-text-muted);
+  cursor: pointer;
+}
+
+.app-drawer__close:hover {
+  background-color: var(--color-surface-muted);
+}
+
+.app-drawer__close-icon {
+  width: var(--icon-size-md);
+  height: var(--icon-size-md);
+}
+
+.app-drawer__body {
+  flex: 1;
+  overflow-y: auto;
+  padding: var(--space-6);
+}
+
+.app-drawer__footer {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--space-2);
+  padding: var(--space-4) var(--space-6);
+  border-top: var(--border-width) solid var(--color-border);
+}
+
+@keyframes app-drawer-fade-in {
+  from {
+    opacity: 0;
+  }
+
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes app-drawer-in {
+  from {
+    transform: translateX(100%);
+  }
+
+  to {
+    transform: translateX(0);
+  }
+}

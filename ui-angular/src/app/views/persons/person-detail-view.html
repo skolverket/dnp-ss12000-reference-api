@@ -1,0 +1,339 @@
+<div class="person-detail">
+  <!-- Loading: content-shaped skeleton (REQ-UX-20). -->
+  @if (loading()) {
+  <div class="person-detail__skeleton">
+    <app-skeleton class="person-detail__skeleton-title" />
+    <app-skeleton />
+    <app-skeleton />
+  </div>
+  } @else if (failed() || !person()) {
+  <!--
+    data-testid (D23 / UC-INF-74 phase 4b-ii) — THE INHERITED DETAIL TRIAD: bare `back`,
+    `delete`, `edit`. `back` lives in this not-found branch and the other two in the loaded
+    header, so no state renders more than one of them. The enrolment-cancel dialog and the
+    enrolment rows' reference links are deliberately left unnamed.
+  -->
+  <!-- Error / not-found fallback with a back link (never stranded, REQ-UX-10). -->
+  <app-empty-state [message]="t('persons.detail.notFound')">
+    <button
+      app-button
+      app-empty-state-action
+      variant="secondary"
+      data-testid="back"
+      (click)="goBack()"
+    >
+      {{ t('persons.detail.back') }}
+    </button>
+  </app-empty-state>
+  } @else if (person(); as person) {
+  <!-- Identity header leads (REQ-UX-18). Redigera is the ONE primary action (UC-PER-04);
+       delete is a quiet secondary button (UC-PER-06 / REQ-UX-08). -->
+  <header class="person-detail__header">
+    <h1 class="person-detail__title">{{ fullName() }}</h1>
+    <div class="person-detail__actions">
+      <button app-button variant="secondary" data-testid="delete" (click)="deleteOpen.set(true)">
+        {{ t('persons.detail.delete') }}
+      </button>
+      <button app-button variant="primary" data-testid="edit" (click)="goToEdit()">
+        {{ t('persons.detail.edit') }}
+      </button>
+    </div>
+  </header>
+
+  <!-- POLICY rule 1: prominent securityMarking notice for protected identities
+       (error tokens + icon + label, REQ-UX-17), naming the marking value. -->
+  @if (isProtected()) {
+  <section
+    class="person-detail__notice"
+    role="note"
+    [attr.aria-label]="t('persons.detail.securityMarking.notice')"
+  >
+    <svg
+      [lucideIcon]="icons.ShieldAlert"
+      class="person-detail__notice-icon"
+      aria-hidden="true"
+    ></svg>
+    <div>
+      <p class="person-detail__notice-title">{{ t('persons.detail.securityMarking.notice') }}</p>
+      <p class="person-detail__notice-body">
+        {{ t('persons.detail.securityMarking.body', { marking: securityMarkingLabel() }) }}
+      </p>
+    </div>
+  </section>
+  }
+
+  <!--
+    data-testid ON THE civicNo SECTION (UC-INF-80 item 2): name the CONTROL and the FIELD,
+    never the VALUE. `civic-no` is on the value element in BOTH branches; `reveal-civic-no`
+    exists only when the identity may be revealed — its ABSENCE for a protected identity is
+    a security property (POLICY rule 1): never turn the @if into [disabled].
+  -->
+  <section class="person-detail__civic">
+    <h2 class="person-detail__section-title">{{ t('persons.detail.civicNo.title') }}</h2>
+    <div class="person-detail__civic-row">
+      <span class="person-detail__civic-value tabular-nums" data-testid="civic-no"
+        >{{ civicNoDisplay() }}</span
+      >
+      @if (!isProtected() && !revealed()) {
+      <button
+        app-button
+        variant="secondary"
+        class="person-detail__reveal"
+        data-testid="reveal-civic-no"
+        (click)="onReveal()"
+      >
+        <svg [lucideIcon]="icons.Eye" class="person-detail__reveal-icon" aria-hidden="true"></svg>
+        {{ t('persons.detail.civicNo.reveal') }}
+      </button>
+      }
+    </div>
+    @if (person.civicNo?.nationality) {
+    <p class="person-detail__civic-nationality">
+      {{ t('persons.detail.civicNo.nationality', { nationality: person.civicNo.nationality }) }}
+    </p>
+    }
+  </section>
+
+  <!-- The four read-only repeated lists take the BARE, deliberately repeated row ids
+       (`eppn-row`, `email-row`, `enrolment-row`, `external-identifier-row`): no field
+       identifies a row, and a value suffix would copy personal data into test output. -->
+  <!-- EPPN list. -->
+  <section class="person-detail__section">
+    <h2 class="person-detail__section-title">{{ t('persons.detail.eppn.title') }}</h2>
+    @if (person.eduPersonPrincipalNames?.length) {
+    <ul class="person-detail__list">
+      @for (eppn of person.eduPersonPrincipalNames; track eppn) {
+      <li data-testid="eppn-row">{{ eppn }}</li>
+      }
+    </ul>
+    } @else {
+    <p class="person-detail__empty">{{ t('persons.detail.eppn.empty') }}</p>
+    }
+  </section>
+
+  <!-- Emails (value + type label). -->
+  <section class="person-detail__section">
+    <h2 class="person-detail__section-title">{{ t('persons.detail.emails.title') }}</h2>
+    @if (person.emails?.length) {
+    <ul class="person-detail__list">
+      @for (email of person.emails; track email.value) {
+      <li class="person-detail__email" data-testid="email-row">
+        <span>{{ email.value }}</span>
+        <span app-badge variant="neutral">{{ emailTypeLabel(email.type) }}</span>
+      </li>
+      }
+    </ul>
+    } @else {
+    <p class="person-detail__empty">{{ t('persons.detail.emails.empty') }}</p>
+    }
+  </section>
+
+  <!-- Enrolments: each links to the org detail, NAMED by the one-call batch lookup
+       (UC-INF-48 / REQ-REL-02). The id is the link target either way. -->
+  <section class="person-detail__section">
+    <h2 class="person-detail__section-title">{{ t('persons.detail.enrolments.title') }}</h2>
+    @if (person.enrolments?.length) {
+    <ul class="person-detail__enrolments">
+      @for (enrolment of person.enrolments; track enrolment.enroledAt.id + '-' + i; let i = $index)
+      {
+      <li class="person-detail__enrolment" data-testid="enrolment-row">
+        <a class="person-detail__link" [routerLink]="['/organisations', enrolment.enroledAt.id]">
+          {{ organisationNames.organisationLabel(enrolment.enroledAt) }}
+        </a>
+        <!-- D27: per-ROW marker for a reference the lookup answered about but omitted. -->
+        @if (organisationNames.isOrganisationMissing(enrolment.enroledAt)) {
+        <span class="person-detail__enrolment-missing">
+          {{ t('persons.detail.enrolments.missing') }}
+        </span>
+        }
+        <span class="person-detail__enrolment-meta">
+          <!-- schoolType is an exact enum VALUE passthrough (REQ-UX-13). -->
+          <span class="person-detail__enrolment-type">{{ enrolment.schoolType }}</span>
+          <!-- Vue's `!= null`: hides both an absent and a wire `null` year (eqeqeq lint). -->
+          @if ((enrolment.schoolYear ?? null) !== null) {
+          <span class="person-detail__enrolment-year tabular-nums">
+            {{ t('persons.detail.enrolments.schoolYear', { year: enrolment.schoolYear }) }}
+          </span>
+          }
+        </span>
+        @if (enrolment.cancelled) {
+        <span app-badge variant="error"> {{ t('persons.detail.enrolments.cancelled') }} </span>
+        }
+        <!-- UC-PER-08: CANCEL on non-cancelled rows only (keeps the row, marks it); DELETE
+             on every row (drops it). The `title` tooltips spell out the difference. -->
+        <span class="person-detail__enrolment-actions">
+          @if (!enrolment.cancelled) {
+          <button
+            app-button
+            variant="secondary"
+            [title]="t('persons.detail.enrolments.cancelHint')"
+            data-testid="cancel-enrolment"
+            (click)="openCancel(i)"
+          >
+            {{ t('persons.detail.enrolments.cancel') }}
+          </button>
+          }
+          <button
+            app-button
+            variant="danger"
+            [title]="t('persons.detail.enrolments.deleteHint')"
+            data-testid="delete-enrolment"
+            (click)="openDeleteEnrolment(i)"
+          >
+            {{ t('persons.detail.enrolments.delete') }}
+          </button>
+        </span>
+      </li>
+      }
+    </ul>
+    } @else {
+    <p class="person-detail__empty">{{ t('persons.detail.enrolments.empty') }}</p>
+    }
+    <!-- D27: the one lookup never answered — a quiet section notice, never a toast. -->
+    @if (enrolmentNamesFailed()) {
+    <p class="person-detail__enrolments-notice" role="status">
+      {{ t('persons.detail.enrolments.lookupFailed') }}
+    </p>
+    }
+  </section>
+
+  <!-- External identifiers: collapsed/quiet section (REQ-UX-18 progressive disclosure). -->
+  <details class="person-detail__disclosure">
+    <summary class="person-detail__section-title person-detail__summary">
+      {{ t('persons.detail.externalIdentifiers.title') }}
+    </summary>
+    @if (person.externalIdentifiers?.length) {
+    <ul class="person-detail__list">
+      @for (ext of person.externalIdentifiers; track ext.context + '-' + $index) {
+      <li class="person-detail__external" data-testid="external-identifier-row">
+        <span class="person-detail__external-context">{{ ext.context }}</span>
+        <span class="person-detail__external-value">{{ ext.value }}</span>
+        <span app-badge [variant]="ext.globallyUnique ? 'info' : 'neutral'">
+          {{ ext.globallyUnique ? t('persons.detail.externalIdentifiers.globallyUnique') :
+          t('persons.detail.externalIdentifiers.notGloballyUnique') }}
+        </span>
+      </li>
+      }
+    </ul>
+    } @else {
+    <p class="person-detail__empty">{{ t('persons.detail.externalIdentifiers.empty') }}</p>
+    }
+  </details>
+
+  <!-- UC-PER-09 / REQ-REL-01: THREE separate panel instances, each owning its request,
+       loading and empty state. `testidEntity` names what ONE ROW is (`duty`, `group`,
+       `activity`), never the relation. Panel 1 is server-filtered and has NO scan caveat;
+       `loaded` triggers the organisation-name batch lookup. -->
+  <app-related-entities-panel
+    [title]="t('relations.personDuties.title')"
+    [emptyMessage]="t('relations.personDuties.empty')"
+    [recordId]="person.id"
+    [fetchRelated]="fetchDuties"
+    [label]="dutyRow.label"
+    [meta]="dutyRow.meta"
+    [to]="dutyRow.to"
+    testidEntity="duty"
+    (loaded)="onDutiesLoaded($event)"
+  />
+
+  <!-- Degraded enrichment for the duties panel only: a quiet inline notice, never a toast. -->
+  @if (dutyNamesFailed()) {
+  <p class="person-detail__relations-notice" role="status">{{ t('duties.lookupFailed') }}</p>
+  }
+
+  <!-- Panels 2 and 3: CLIENT-side scans (decision D2) with `scanWording`. Panel 3 depends
+       on panel 2's result. -->
+  <app-related-entities-panel
+    [title]="t('relations.personGroups.title')"
+    [emptyMessage]="t('relations.personGroups.empty')"
+    [recordId]="person.id"
+    [fetchRelated]="fetchMemberships"
+    [label]="relationRows.group.label"
+    [meta]="relationRows.group.meta"
+    [to]="relationRows.group.to"
+    [scanWording]="membershipScanWording"
+    testidEntity="group"
+  />
+
+  <app-related-entities-panel
+    [title]="t('relations.personActivities.title')"
+    [emptyMessage]="t('relations.personActivities.empty')"
+    [recordId]="person.id"
+    [fetchRelated]="fetchGroupActivities"
+    [label]="relationRows.activity.label"
+    [meta]="relationRows.activity.meta"
+    [to]="relationRows.activity.to"
+    [scanWording]="activityScanWording"
+    testidEntity="activity"
+  />
+
+  <!-- UC-MON-04 / REQ-REL-03: the mandatory Related-logs panel. Adds no button. -->
+  <app-related-logs-panel resourceType="Person" [resourceId]="person.id" />
+
+  <!-- UC-PER-08: plain danger confirm. `loading` spans BOTH round-trips (the check and the
+       PUT + confirming read), which also freezes "Behåll" for that window. -->
+  <app-dialog
+    [(open)]="cancelOpen"
+    [title]="t('persons.detail.enrolments.cancelConfirm.title')"
+    [confirmLabel]="t('persons.detail.enrolments.cancelConfirm.confirm')"
+    [cancelLabel]="t('persons.detail.enrolments.cancelConfirm.cancel')"
+    danger
+    [loading]="cancelling() || cancelGuard.checking()"
+    (confirm)="onCancelConfirm()"
+  >
+    <ng-template>
+      <p>{{ t('persons.detail.enrolments.cancelConfirm.body', { name: cancelTargetLabel() }) }}</p>
+    </ng-template>
+  </app-dialog>
+
+  <!-- UC-INF-37: the stale-edit warning opens OVER the still-open confirm, so "Fortsätt
+       redigera" returns the user to the decision they were making. -->
+  <app-stale-edit-dialog
+    [(open)]="cancelGuard.dialogOpen"
+    (saveAnyway)="cancelGuard.onSaveAnyway()"
+    (reload)="cancelGuard.onReload()"
+  />
+
+  <!-- Delete an enrolment: the same plain danger confirm, with a second paragraph that
+       points the user at CANCEL when that is what they meant. -->
+  <app-dialog
+    [(open)]="deleteEnrolmentOpen"
+    [title]="t('persons.detail.enrolments.deleteConfirm.title')"
+    [confirmLabel]="t('persons.detail.enrolments.deleteConfirm.confirm')"
+    [cancelLabel]="t('persons.detail.enrolments.deleteConfirm.cancel')"
+    danger
+    [loading]="deletingEnrolment() || deleteEnrolmentGuard.checking()"
+    testid="delete-enrolment-dialog"
+    (confirm)="onDeleteEnrolmentConfirm()"
+  >
+    <ng-template>
+      <p>
+        {{ t('persons.detail.enrolments.deleteConfirm.body', { name: deleteEnrolmentTargetLabel() })
+        }}
+      </p>
+      <p>{{ t('persons.detail.enrolments.deleteConfirm.difference') }}</p>
+    </ng-template>
+  </app-dialog>
+
+  <app-stale-edit-dialog
+    [(open)]="deleteEnrolmentGuard.dialogOpen"
+    (saveAnyway)="deleteEnrolmentGuard.onSaveAnyway()"
+    (reload)="deleteEnrolmentGuard.onReload()"
+  />
+
+  <!-- UC-PER-06: typed-confirmation delete (REQ-UX-08) via the shared gate. -->
+  <app-typed-delete-dialog
+    [(open)]="deleteOpen"
+    [title]="t('persons.detail.deleteConfirm.title')"
+    [body]="t('persons.detail.deleteConfirm.body', { name: fullName() })"
+    [warning]="t('persons.detail.deleteConfirm.warning')"
+    [inputLabel]="t('persons.detail.deleteConfirm.label', { name: fullName() })"
+    [helper]="t('persons.detail.deleteConfirm.helper')"
+    [confirmLabel]="t('persons.detail.deleteConfirm.confirm')"
+    [cancelLabel]="t('persons.detail.deleteConfirm.cancel')"
+    [matchText]="fullName()"
+    [loading]="deleting()"
+    (confirm)="onDeleteConfirm()"
+  />
+  }
+</div>

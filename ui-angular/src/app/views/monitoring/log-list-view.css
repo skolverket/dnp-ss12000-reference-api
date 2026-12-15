@@ -1,0 +1,45 @@
+/*
+ * The acceptance criterion's "Error rows are visually distinct": a tinted row plus
+ * a heavier leading rule, on top of the badge's own error token. Both are
+ * REDUNDANT with the badge's icon + label, which is the point of REQ-UX-17 — the
+ * distinction survives greyscale, colour-blindness and a screen reader.
+ *
+ * ::ng-deep because DataTable renders the <tr> and its cells, so they carry ITS scope
+ * id and not this view's. The class itself comes from the `row-class` prop above.
+ */
+.log-list ::ng-deep .log-list__row--error > td {
+  background-color: var(--color-error-bg);
+}
+
+.log-list ::ng-deep .log-list__row--error > td:first-child {
+  border-left: var(--space-1) solid var(--color-error-border);
+}
+
+/* The message cell is two lines whenever `messageType` is present, so the row's other
+   cells align to the top of it rather than centring against it. */
+.log-list ::ng-deep tbody td {
+  vertical-align: top;
+}
+
+/*
+ * A slotted cell brings its own ellipsis: DataTable's `.data-table__cell-text` is
+ * scoped to DataTable, so it cannot reach markup this view supplies.
+ */
+.log-list__cell-text,
+.log-list__message,
+.log-list__message-type {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.log-list__message-type {
+  margin-top: var(--space-1);
+  font-size: var(--font-size-xs);
+  color: var(--color-text-muted);
+}
+
+.log-list__link {
+  color: var(--color-link);
+}

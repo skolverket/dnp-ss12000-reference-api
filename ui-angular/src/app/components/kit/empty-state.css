@@ -1,0 +1,40 @@
+/* The Vue root div is kept in the template; the host renders no box of its own. */
+:host {
+  display: contents;
+}
+
+.empty-state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-8) var(--space-4);
+  text-align: center;
+}
+
+.empty-state__icon {
+  color: var(--color-gray-500);
+}
+
+/* The svg is projected content (Vue :deep()). */
+.empty-state__icon ::ng-deep svg {
+  width: var(--space-8);
+  height: var(--space-8);
+}
+
+.empty-state__message {
+  margin: 0;
+  font-size: var(--font-size-md);
+  font-weight: var(--font-weight-semibold);
+  color: var(--color-text);
+}
+
+.empty-state__description {
+  margin: 0;
+  font-size: var(--font-size-sm);
+  color: var(--color-text-muted);
+}
+
+.empty-state__action {
+  margin-top: var(--space-2);
+}

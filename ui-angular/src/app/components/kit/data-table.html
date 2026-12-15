@@ -1,0 +1,150 @@
+<thead>
+  <tr>
+    @if (selectable()) {
+    <th scope="col" class="data-table__th data-table__cell--select">
+      <!-- Names the rendered rows, not "everything": see onSelectAll. AppCheckbox is
+           control-only, so the label comes from aria-label; the testid lands on the
+           <button role="checkbox"> host itself. -->
+      <button
+        app-checkbox
+        [checked]="selectAllState()"
+        [disabled]="selectAllDisabled()"
+        [attr.aria-label]="t('kit.table.selectAll')"
+        [attr.data-testid]="testid('select-all')"
+        (checkedChange)="onSelectAll($event)"
+      ></button>
+    </th>
+    } @for (column of columns(); track column.key) {
+    <th
+      scope="col"
+      class="data-table__th"
+      [class.data-table__th--numeric]="column.numeric"
+      [style.width]="column.width || null"
+      [attr.aria-sort]="ariaSort(column)"
+    >
+      <!-- The testid goes on the BUTTON, the thing a test clicks; an unsortable <th> is a
+           heading holding static text and gets none. -->
+      @if (column.sortable) {
+      <button
+        type="button"
+        class="data-table__sort"
+        [attr.data-testid]="columnTestid('sort', column)"
+        (click)="onHeaderClick(column)"
+      >
+        {{ column.label }} @switch (sortIcon(column)) { @case ('asc') {
+        <svg [lucideIcon]="icons.ArrowUp" class="data-table__sort-icon" aria-hidden="true"></svg>
+        } @case ('desc') {
+        <svg [lucideIcon]="icons.ArrowDown" class="data-table__sort-icon" aria-hidden="true"></svg>
+        } @default {
+        <svg
+          [lucideIcon]="icons.ChevronsUpDown"
+          class="data-table__sort-icon"
+          aria-hidden="true"
+        ></svg>
+        } }
+      </button>
+      } @else { {{ column.label }} }
+    </th>
+    } @if (actionsTemplate()) {
+    <th scope="col" class="data-table__th" [attr.aria-label]="t('kit.table.actions')"></th>
+    }
+  </tr>
+</thead>
+@if (loading()) {
+<tbody>
+  @for (i of skeletonIndexes(); track i) {
+  <tr class="data-table__skeleton-row">
+    @if (selectable()) {
+    <td class="data-table__td data-table__cell--select"><app-skeleton /></td>
+    } @for (column of columns(); track column.key) {
+    <td class="data-table__td"><app-skeleton /></td>
+    } @if (actionsTemplate()) {
+    <td class="data-table__td"><app-skeleton /></td>
+    }
+  </tr>
+  }
+</tbody>
+} @else if (rows().length === 0) {
+<tbody>
+  <tr>
+    <td
+      class="data-table__td--empty"
+      [attr.colspan]="columns().length + (selectable() ? 1 : 0) + (actionsTemplate() ? 1 : 0)"
+    >
+      <app-empty-state [message]="emptyMessage() ?? t('kit.table.empty')" />
+    </td>
+  </tr>
+</tbody>
+} @else {
+<tbody>
+  <!-- D23: tracked AND named on the RECORD key rowKey supplies, never on the position — a
+       positional id retargets a different record as soon as the list is sorted, and tracking
+       by key moves the existing <tr> on a sort instead of rebuilding it. -->
+  @for (row of rows(); track rowKey()(row)) {
+  <tr
+    [class.data-table__row--clickable]="rowClickable()"
+    [class]="rowClassOf(row)"
+    [attr.data-testid]="rowTestid(row)"
+    [attr.tabindex]="rowKeyboardActivatable() ? 0 : null"
+    (click)="onRowClick(row, $event)"
+    (keydown)="onRowKeydown(row, $event)"
+  >
+    <!-- The guards exist because of the <tr> handlers directly above. click: the click
+         would bubble to the <tr> and NAVIGATE. keydown: Space would bubble to the row,
+         which activates it AND cancels the keydown, so the box would not toggle. Stopped
+         for ALL keys: no keystroke aimed at this control should be a row activation. On
+         the <td> rather than the checkbox, so padding clicks are covered too. -->
+    @if (selectable()) {
+    <td
+      class="data-table__td data-table__cell--select"
+      (click)="$event.stopPropagation()"
+      (keydown)="$event.stopPropagation()"
+    >
+      <button
+        app-checkbox
+        [checked]="isRowSelected(row)"
+        [attr.aria-label]="rowSelectLabel(row)"
+        [attr.data-testid]="testid('select-' + testidEntity())"
+        (checkedChange)="onRowSelect(row, $event)"
+      ></button>
+    </td>
+    }
+    <!-- Cells get ids keyed on the column, so no test has to reach a field by index. -->
+    @for (column of columns(); track column.key; let columnIndex = $index) { @let cell =
+    cellTemplate(column); @let to = rowTo();
+    <td
+      class="data-table__td"
+      [class.data-table__td--numeric]="column.numeric"
+      [class.tabular-nums]="column.numeric"
+      [attr.title]="cell ? null : cellText(row, column)"
+      [attr.data-testid]="columnTestid('cell', column)"
+    >
+      @if (cell) {
+      <ng-container
+        [ngTemplateOutlet]="cell"
+        [ngTemplateOutletContext]="cellContext(row, column)"
+      />
+      } @else if (to && columnIndex === 0) {
+      <a
+        class="data-table__cell-text data-table__row-link"
+        [routerLink]="to(row)"
+        [attr.aria-label]="rowLinkLabel(row, column)"
+        [style]="rowLinkStyle(row, column)"
+        >{{ cellText(row, column) }}</a
+      >
+      } @else {
+      <span class="data-table__cell-text">{{ cellText(row, column) }}</span>
+      }
+    </td>
+    } @if (actionsTemplate(); as actions) {
+    <td class="data-table__td data-table__td--actions">
+      <ng-container
+        [ngTemplateOutlet]="actions"
+        [ngTemplateOutletContext]="{ $implicit: row, row }"
+      />
+    </td>
+    }
+  </tr>
+  }
+</tbody>
+}

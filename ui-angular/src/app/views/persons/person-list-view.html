@@ -1,0 +1,188 @@
+<div class="person-list">
+  <header class="person-list__header">
+    <h1 class="person-list__title">{{ t('persons.title') }}</h1>
+    <div class="person-list__header-actions">
+      <!-- Quiet secondary entry to bulk import (UC-PER-07); the one primary stays "Ny person"
+           (REQ-UX-18). Always available so an empty system can be seeded from a file too. -->
+      <button app-button variant="secondary" data-testid="import-persons" (click)="goToImport()">
+        {{ t('persons.import.link') }}
+      </button>
+      <!-- The single primary action (REQ-UX-18). Hidden when the list is empty: the empty
+           state below then carries it, under the SAME testid (the two are mutually exclusive). -->
+      @if (!isEmpty()) {
+      <button app-button variant="primary" data-testid="create-person" (click)="goToCreate()">
+        {{ t('persons.create') }}
+      </button>
+      }
+    </div>
+  </header>
+
+  <!-- No persons at all (REQ-UX-22 / UC-X-01): names what is missing and offers the single
+       primary create action. -->
+  @if (isEmpty()) {
+  <app-empty-state [message]="t('persons.empty')" [description]="t('persons.emptyDescription')">
+    <svg app-empty-state-icon [lucideIcon]="icons.Users"></svg>
+    <button
+      app-button
+      app-empty-state-action
+      variant="primary"
+      data-testid="create-person"
+      (click)="goToCreate()"
+    >
+      {{ t('persons.create') }}
+    </button>
+  </app-empty-state>
+  } @else {
+  <!-- The shared filters row (styles/base.css .filter-row). -->
+  <div class="filter-row">
+    <app-form-field [label]="t('persons.search.label')" [helper]="t('persons.search.helper')">
+      <!-- `search-persons`, not `filter-text`: a real server-side search (§7.1), a different
+           FUNCTION from the other lists' client-side filter (D23). -->
+      <input
+        app-text-input
+        [value]="list.search()"
+        (valueChange)="list.onSearch($event)"
+        [placeholder]="t('persons.search.placeholder')"
+        data-testid="search-persons"
+      />
+    </app-form-field>
+  </div>
+
+  <!-- UC-INF-29: the load failed, so we hold nothing. The search box stays above so the
+       query can be changed rather than only repeated. -->
+  @if (list.failed()) {
+  <app-list-load-error (retry)="list.load()" />
+  } @else {
+  <!-- UC-BULK-03 selection summary, rendered only while something IS selected. -->
+  @if (selectedCount() > 0) {
+  <div class="person-list__selection">
+    <span class="person-list__selected-count tabular-nums">
+      {{ t('persons.bulk.selectedCount', { count: selectedCount() }) }}
+    </span>
+    <!-- While pages remain, the header's select-all reaches only the loaded rows. -->
+    @if (list.hasMore()) {
+    <span class="person-list__selection-scope"> {{ t('persons.bulk.scope') }} </span>
+    }
+    <!-- Secondary: clearing a selection destroys nothing. -->
+    <button app-button variant="secondary" data-testid="clear-selection" (click)="clearSelection()">
+      {{ t('persons.bulk.clear') }}
+    </button>
+    <!-- UC-BULK-04b. Secondary: it only extends a group's member list (REQ-UX-18). -->
+    <button app-button variant="secondary" data-testid="add-to-group" (click)="openAddToGroup()">
+      {{ t('persons.bulk.addToGroup.trigger', { count: selectedCount() }) }}
+    </button>
+    <!-- UC-BULK-04a. `danger`, carrying the count so colour is never the only signal
+         (REQ-UX-17). -->
+    <button
+      app-button
+      variant="danger"
+      data-testid="delete-selected"
+      (click)="deleteOpen.set(true)"
+    >
+      {{ t('persons.bulk.delete', { count: selectedCount() }) }}
+    </button>
+  </div>
+
+  <!-- UC-BULK-04a: the SHARED typed-confirmation gate (REQ-UX-15). Inside this `@if` on
+       purpose: the confirm describes a selection, so it must not outlive one. -->
+  <app-typed-delete-dialog
+    [(open)]="deleteOpen"
+    [title]="t('persons.bulk.deleteConfirm.title', { count: selectedCount() })"
+    [body]="t('persons.bulk.deleteConfirm.body', { count: selectedCount() })"
+    [warning]="t('persons.bulk.deleteConfirm.warning')"
+    [inputLabel]="t('persons.bulk.deleteConfirm.label', { keyword: DELETE_KEYWORD })"
+    [helper]="t('persons.bulk.deleteConfirm.helper', { keyword: DELETE_KEYWORD })"
+    [confirmLabel]="t('persons.bulk.deleteConfirm.confirm')"
+    [cancelLabel]="t('persons.bulk.deleteConfirm.cancel')"
+    [matchText]="DELETE_KEYWORD"
+    [loading]="deleting()"
+    (confirm)="onBulkDeleteConfirm()"
+  />
+
+  <!-- UC-BULK-04b: the SHARED confirm dialog holding the canonical group ReferencePicker
+       (REQ-VAL-02: chosen from the picker, never free-typed). NOT `danger`. Inside the same
+       `@if` as the delete's gate, for the same reason. -->
+  <app-dialog
+    [(open)]="addOpen"
+    [title]="t('persons.bulk.addToGroup.title', { count: selectedCount() })"
+    [confirmLabel]="t('persons.bulk.addToGroup.confirm')"
+    [cancelLabel]="t('persons.bulk.addToGroup.cancel')"
+    [loading]="adding()"
+    [confirmDisabled]="!pickedGroupId()"
+    (confirm)="onAddToGroupConfirm()"
+  >
+    <ng-template>
+      <p class="person-list__dialog-lead">{{ t('persons.bulk.addToGroup.body') }}</p>
+      <app-form-field
+        [label]="t('persons.bulk.addToGroup.group')"
+        [helper]="t('persons.bulk.addToGroup.groupHelper')"
+      >
+        <app-reference-picker
+          [source]="groupSrc"
+          [(value)]="pickedGroupId"
+          [placeholder]="t('persons.bulk.addToGroup.groupPlaceholder')"
+          [disabled]="adding()"
+        />
+      </app-form-field>
+      <!-- The duplicate refusal's quiet notice (REQ-UX-06): a no-op is not an error. -->
+      @if (alreadyMembersNotice()) {
+      <p class="person-list__notice" role="status">{{ alreadyMembersNotice() }}</p>
+      }
+    </ng-template>
+  </app-dialog>
+  }
+
+  <table
+    app-data-table
+    #table
+    [(selectedKeys)]="selectedKeys"
+    [columns]="columns()"
+    [rows]="list.visibleRows()"
+    [rowKey]="rowKey"
+    [rowLabel]="rowLabel"
+    [loading]="list.loading()"
+    [sort]="list.sort()"
+    [emptyMessage]="t('persons.empty')"
+    rowClickable
+    [rowTo]="rowTo"
+    testidEntity="person"
+    (sortChange)="onSort($event)"
+    (rowClick)="onRowClick($event)"
+  >
+    <!-- Role/status badge (REQ-UX-17: icon + label, never color alone). Protected identity
+         wins over an "Elev" badge. No staff badge (duties are not embedded on Person). -->
+    <ng-template app-row-actions [table]="table" let-row>
+      @if (isProtected(row)) {
+      <span app-badge variant="error">{{ t('persons.badges.protected') }}</span>
+      } @else if (isEnrolled(row)) {
+      <span app-badge variant="info">{{ t('persons.badges.student') }}</span>
+      }
+    </ng-template>
+  </table>
+
+  <footer class="person-list__footer">
+    <div class="person-list__status">
+      <span class="person-list__count tabular-nums">
+        {{ t('persons.loadedCount', { count: list.totalLoaded() }) }}
+      </span>
+      <!-- Scope of the client-side sort (UC-INF-09 / D1): gone once the cursor is exhausted. -->
+      @if (list.hasMore()) {
+      <span class="person-list__sort-scope"> {{ t('persons.sortScope') }} </span>
+      }
+    </div>
+    <!-- A failed "Hämta fler" leaves the loaded rows and this button untouched: this IS the
+         retry. -->
+    @if (list.hasMore()) {
+    <button
+      app-button
+      variant="secondary"
+      [loading]="list.loadingMore()"
+      data-testid="load-more"
+      (click)="list.loadMore()"
+    >
+      {{ t('persons.loadMore') }}
+    </button>
+    }
+  </footer>
+  } }
+</div>

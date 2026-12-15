@@ -1,0 +1,45 @@
+.person-edit__enrolment-row--cancelled {
+  border-color: var(--color-warning-border);
+  background-color: var(--color-warning-bg);
+}
+
+.person-edit__enrolment-cancel {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  font-size: var(--font-size-sm);
+  color: var(--color-text);
+}
+
+.person-edit__civic-row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+}
+
+.person-edit__civic-value {
+  font-size: var(--font-size-md);
+  color: var(--color-text);
+}
+
+/* Informational notice (EPPN preservation): INFO tokens, deliberately not the
+   warning tokens of `__warning` — the held EPPNs are being kept correctly, so this states
+   a fact rather than flagging a problem (REQ-UX-17). */
+.person-edit__notice {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin: 0;
+  padding: var(--space-2) var(--space-3);
+  border: var(--border-width) solid var(--color-info-border);
+  border-radius: var(--radius-sm);
+  background-color: var(--color-info-bg);
+  font-size: var(--font-size-xs);
+  color: var(--color-info-text);
+}
+
+.person-edit__meta-row {
+  display: grid;
+  grid-template-columns: 12rem 1fr;
+  gap: var(--space-4);
+}

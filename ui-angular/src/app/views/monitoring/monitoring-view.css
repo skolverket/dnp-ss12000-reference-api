@@ -1,0 +1,16 @@
+:host {
+  display: block;
+}
+
+/*
+ * The panels own their own padding (both are full list screens), so the shell pads
+ * only the tab strip and zeroes the kit's content inset — otherwise the panel's
+ * padding would stack on top of the shell's and the screen would drift right.
+ */
+.monitoring__tabs ::ng-deep .app-tabs__list {
+  padding: var(--space-6) var(--space-8) 0;
+}
+
+.monitoring__tabs ::ng-deep .app-tabs__content {
+  padding-top: 0;
+}

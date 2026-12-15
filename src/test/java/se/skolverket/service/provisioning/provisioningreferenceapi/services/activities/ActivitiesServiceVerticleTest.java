@@ -74,6 +74,24 @@ public class ActivitiesServiceVerticleTest {
       );
   }
 
+  @Test
+  @DisplayName("POST an activity with an empty groups list")
+  @Timeout(value = 10, timeUnit = TimeUnit.SECONDS)
+  void postActivitiesEmptyGroups(Vertx vertx, VertxTestContext testContext) {
+    Activity noGroups = validActivity();
+    noGroups.setGroups(List.of());
+
+    vertx.createHttpClient().request(HttpMethod.POST, 30000, "localhost", "/")
+      .compose(req ->
+        req.send(makeBody(List.of(noGroups)))
+          .onSuccess(resp -> {
+            assertEquals(400, resp.statusCode());
+            testContext.completeNow();
+          })
+          .onFailure(testContext::failNow)
+      );
+  }
+
   private Buffer makeBody(List<Activity> activities) {
     JsonObject jsonObject = new JsonObject();
     JsonArray jsonActivities = new JsonArray();

@@ -16,6 +16,7 @@ import se.skolverket.service.provisioning.provisioningreferenceapi.ss12000api.he
 import java.util.concurrent.TimeUnit;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 
 
 @ExtendWith(VertxExtension.class)
@@ -77,6 +78,25 @@ class SS12000ApiGatewayVerticleTest {
             assertEquals(200, bufferHttpResponse.statusCode());
             assertEquals("Hello World", bufferHttpResponse.bodyAsJsonObject().getString("message"));
             assertEquals("/sub-path", bufferHttpResponse.bodyAsJsonObject().getString("path"));
+            testContext.completeNow();
+          })
+        )
+      );
+  }
+
+  @Test
+  @DisplayName("HTTP GET /ui/ does not serve the admin UI on the expose gateway")
+  @Timeout(value = 10, timeUnit = TimeUnit.SECONDS)
+  void getUiNotServed(Vertx vertx, VertxTestContext testContext) {
+    WebClient client = WebClient.create(vertx);
+    client.get(8888, "localhost", "/ui/")
+      .send()
+      .onComplete(
+        testContext.succeeding(bufferHttpResponse ->
+          testContext.verify(() -> {
+            // The admin UI belongs to the ingest gateway only; expose is the SS 12000 read API.
+            assertEquals(404, bufferHttpResponse.statusCode());
+            assertFalse(bufferHttpResponse.bodyAsString().contains("<div id=\"app\"></div>"));
             testContext.completeNow();
           })
         )

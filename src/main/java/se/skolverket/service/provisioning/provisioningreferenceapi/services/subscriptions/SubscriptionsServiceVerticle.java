@@ -32,17 +32,8 @@ import static se.skolverket.service.provisioning.provisioningreferenceapi.common
 @Slf4j
 public class SubscriptionsServiceVerticle extends AbstractHttpServiceVerticle {
   public static final String SERVICE_NAME = "subscriptions";
-  // How many attempts after attempt #1 are permitted.
-  private static final int NOTIFICATION_RETRIES = 3;
-  // The time a notification is allowed to take before timing out.
-  private static final long NOTIFICATION_TIMEOUT_MS = 5000L;
-  // Duration after the first attempt during which retries are permitted.
-  private static final long NOTIFICATION_RETRY_TIMEOUT_MS = 300000L;
-  // The time it takes for the circuit breaker to go from an open state to a
-  // half-open state in case of reaching the maximum allowed failures (probably
-  // due to faulty subscriptions or connectivity problems). NB. a half-open
-  // circuit breaker does not allow retries.
-  private static final long CIRCUIT_BREAKER_RESET_TIMEOUT_MS = 1L;
+
+
   private static final JsonArray ALLOWED_METHODS = new JsonArray()
     .add(HttpMethod.POST.toString())
     .add(HttpMethod.PATCH.toString())
@@ -53,6 +44,7 @@ public class SubscriptionsServiceVerticle extends AbstractHttpServiceVerticle {
   public void start(Promise<Void> startPromise) {
     super.start(startPromise);
     log.info("Starting {}-service.", getServiceName());
+
 
     serviceDiscovery = ServiceDiscovery.create(vertx);
 
@@ -104,6 +96,7 @@ public class SubscriptionsServiceVerticle extends AbstractHttpServiceVerticle {
     router.patch(String.format("/:%s", PP_SUBSCRIPTION_ID)).handler(SubscriptionsHandler.patchSubscription(subscriptionsService));
     router.route().failureHandler(defaultErrorHandler());
   }
+
 
   @Override
   public String getServiceName() {

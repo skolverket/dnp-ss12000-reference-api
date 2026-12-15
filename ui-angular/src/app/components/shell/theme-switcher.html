@@ -1,0 +1,28 @@
+<!--
+  Icon-only, so each option carries its name twice: `aria-label` on the input for assistive
+  technology, `title` on the label for a pointer user wondering what the middle icon means.
+-->
+<div
+  class="theme-switcher"
+  role="radiogroup"
+  [attr.aria-label]="t('theme.label')"
+  data-testid="theme-switcher"
+>
+  @for (value of preferences; track value) {
+  <label class="theme-switcher__option" [attr.title]="t('theme.option.' + value)">
+    <input
+      type="radio"
+      name="theme"
+      class="theme-switcher__input"
+      [value]="value"
+      [checked]="preference() === value"
+      [attr.aria-label]="t('theme.option.' + value)"
+      [attr.data-testid]="'theme-' + value"
+      (change)="select(value)"
+    />
+    <span class="theme-switcher__face">
+      <svg [lucideIcon]="icons[value]" class="theme-switcher__icon" aria-hidden="true"></svg>
+    </span>
+  </label>
+  }
+</div>

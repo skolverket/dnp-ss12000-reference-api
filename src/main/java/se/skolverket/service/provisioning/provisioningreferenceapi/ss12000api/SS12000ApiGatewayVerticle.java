@@ -25,8 +25,10 @@ import io.vertx.serviceproxy.ServiceException;
 import lombok.extern.slf4j.Slf4j;
 import se.skolverket.service.provisioning.provisioningreferenceapi.common.WebClientOptionsWithProxyOptions;
 import se.skolverket.service.provisioning.provisioningreferenceapi.common.helper.RequestHelper;
+import se.skolverket.service.provisioning.provisioningreferenceapi.services.subscriptions.SubscriptionsServiceVerticle;
 
 import java.util.List;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 import java.util.stream.Collectors;
@@ -45,6 +47,7 @@ public class SS12000ApiGatewayVerticle extends AbstractVerticle {
 
   private String allowedLocation = CONFIG_AUTH_JWT_CLAIM_LOCATION_DEFAULT;
   private String allowedOrganizationId;
+  public static String allowedOrganisationNoTarget = null;
 
   private Handler<RoutingContext> jwtAuthHandler;
 
@@ -55,6 +58,9 @@ public class SS12000ApiGatewayVerticle extends AbstractVerticle {
     allowedLocation = config().getString(CONFIG_AUTH_JWT_CLAIM_LOCATION, CONFIG_AUTH_JWT_CLAIM_LOCATION_DEFAULT);
     allowedOrganizationId = config().getString(CONFIG_AUTH_JWT_CLAIM_ORGANIZATION_ID, null);
     log.info("Location for SS12000ApiGatewayVerticle: {}", allowedLocation);
+
+    allowedOrganisationNoTarget = config().getString(CONFIG_ORGANISATION_NO, null);
+    log.info("Allowed organisation number for subscriptions: {}", allowedOrganisationNoTarget);
 
     serviceDiscovery = ServiceDiscovery.create(vertx);
 
@@ -74,6 +80,7 @@ public class SS12000ApiGatewayVerticle extends AbstractVerticle {
 
     router.route().handler(context -> jwtAuthHandler.handle(context));
     router.route().handler(this::handleAuth);
+    router.post("/" + SubscriptionsServiceVerticle.SERVICE_NAME).handler(this::verifyOrganisationNoTarget);
     router.route().handler(BodyHandler.create().setHandleFileUploads(false));
     router.routeWithRegex("\\/(?<service>[^\\/]+)(\\/*.*)").handler(this::dispatchRequest);
 
@@ -182,6 +189,7 @@ public class SS12000ApiGatewayVerticle extends AbstractVerticle {
   }
 
   private void handleAuth(RoutingContext routingContext) {
+    log.info("Context user: {}", routingContext.user());
     if (isAuthEnabled()) {
       if (allowedOrganizationId != null) {
         String claimOrganizationId = routingContext.user().principal().getString("organization_id");
@@ -194,7 +202,7 @@ public class SS12000ApiGatewayVerticle extends AbstractVerticle {
       JsonArray requestedAccessClaim = routingContext.user().principal().getJsonArray("requested_access");
       Optional<JsonObject> optionalRequestedAccessSs12000Node = requestedAccessClaim.stream()
         .map(o -> (JsonObject) o)
-        .filter(jsonObject -> jsonObject.getString("type", "").equals(JWT_REQUESTED_ACCESS_TYPE))
+        .filter(jsonObject -> jsonObject.getString("type", "").equals(JWT_REQUESTED_ACCESS_TYPE_LOCATION))
         .findFirst();
       if (optionalRequestedAccessSs12000Node.isPresent()) {
         requestedAccessContainsThisLocation = optionalRequestedAccessSs12000Node.get().getJsonArray("locations")
@@ -210,6 +218,32 @@ public class SS12000ApiGatewayVerticle extends AbstractVerticle {
       }
     } else {
       routingContext.next();
+    }
+  }
+
+  void verifyOrganisationNoTarget(RoutingContext routingContext) {
+    if (allowedOrganisationNoTarget == null || allowedOrganisationNoTarget.isBlank() || !isAuthEnabled()) {
+      routingContext.next();
+    } else {
+      JsonArray requestedAccessClaim = routingContext.user().principal().getJsonArray("requested_access");
+      Optional<JsonObject> optionalRequestedAccessOrganisationNode = requestedAccessClaim.stream()
+        .map(o -> (JsonObject) o)
+        .filter(jsonObject -> jsonObject.getString("type", "").equals(JWT_REQUESTED_ACCESS_TYPE_ORGANISATION))
+        .findFirst();
+      boolean correctOrganisation = false;
+      if (optionalRequestedAccessOrganisationNode.isPresent()) {
+        JsonObject entries = optionalRequestedAccessOrganisationNode.get();
+        correctOrganisation = Objects.requireNonNullElse(entries.getJsonArray("locations"), new JsonArray())
+          .stream()
+          .map(Object::toString)
+          .anyMatch(s -> s.equals(allowedOrganisationNoTarget));
+      }
+      if (correctOrganisation) {
+        routingContext.next();
+      } else {
+        log.warn("Blocking subscription request since the organisation number in the token does not match the allowed one.");
+        routingContext.fail(403, new ServiceException(403, "Forbidden - organisation number does not match the allowed one."));
+      }
     }
   }
 

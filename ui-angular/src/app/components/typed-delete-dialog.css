@@ -1,0 +1,13 @@
+/* A box-less host: the AppDialog inside renders no box either. */
+:host {
+  display: contents;
+}
+
+.typed-delete__lead {
+  margin: 0 0 var(--space-3);
+}
+
+.typed-delete__warning {
+  margin: 0 0 var(--space-4);
+  color: var(--color-text);
+}

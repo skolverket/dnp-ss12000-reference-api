@@ -1,0 +1,13 @@
+<app-typed-delete-dialog
+  [(open)]="open"
+  [title]="t('organisations.deleteConfirm.title')"
+  [body]="t('organisations.deleteConfirm.body', { name: confirmName() })"
+  [warning]="t('organisations.deleteConfirm.warning')"
+  [inputLabel]="t('organisations.deleteConfirm.label', { name: confirmName() })"
+  [helper]="t('organisations.deleteConfirm.helper')"
+  [confirmLabel]="t('organisations.deleteConfirm.confirm')"
+  [cancelLabel]="t('organisations.deleteConfirm.cancel')"
+  [matchText]="confirmName()"
+  [loading]="loading()"
+  (confirm)="confirm.emit()"
+/>

@@ -1,0 +1,65 @@
+:host {
+  display: contents;
+}
+
+/*
+ * A segmented control. The utility strip is a flex row whose items stretch, so this takes the
+ * height of the language select beside it without a hard-coded size.
+ */
+.theme-switcher {
+  display: inline-flex;
+  gap: var(--space-1);
+  padding: var(--space-1);
+  border: var(--border-width) solid var(--color-border);
+  border-radius: var(--radius-sm);
+  background-color: var(--color-surface);
+}
+
+.theme-switcher__option {
+  position: relative;
+  display: flex;
+  cursor: pointer;
+}
+
+/* Invisible, but laid over the whole segment: it is still what is clicked, focused and read. */
+.theme-switcher__input {
+  position: absolute;
+  inset: 0;
+  margin: 0;
+  appearance: none;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.theme-switcher__face {
+  display: flex;
+  align-items: center;
+  padding: 0 var(--space-2);
+  border-radius: var(--radius-sm);
+  color: var(--color-text-muted);
+  transition:
+    background-color var(--motion-duration-fast) var(--motion-easing),
+    color var(--motion-duration-fast) var(--motion-easing);
+}
+
+.theme-switcher__option:hover .theme-switcher__face {
+  background-color: var(--color-surface-muted);
+  color: var(--color-text);
+}
+
+/* Selected: the active nav item's treatment (app-sidebar.ts). After :hover, which it beats. */
+.theme-switcher__input:checked + .theme-switcher__face {
+  background-color: var(--color-brand-50);
+  color: var(--color-brand-700);
+}
+
+/* base.css's :focus-visible ring would land on the invisible input, so draw it here. */
+.theme-switcher__input:focus-visible + .theme-switcher__face {
+  outline: var(--focus-ring-width) solid var(--color-focus-ring);
+  outline-offset: var(--focus-ring-offset);
+}
+
+.theme-switcher__icon {
+  width: var(--icon-size-md);
+  height: var(--icon-size-md);
+}

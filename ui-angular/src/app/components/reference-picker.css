@@ -1,0 +1,209 @@
+/* Vue's root rendered no box of its own beyond div.reference-picker, which stays. */
+:host {
+  display: contents;
+}
+
+.reference-picker__anchor {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  width: 100%;
+  padding-right: var(--space-2);
+  border: var(--border-width) solid var(--color-border);
+  border-radius: var(--radius-sm);
+  background-color: var(--color-surface);
+}
+
+.reference-picker__anchor:has(.reference-picker__input[aria-invalid='true']) {
+  border-color: var(--color-error-border);
+}
+
+.reference-picker__input {
+  flex: 1;
+  min-width: 0;
+  padding: var(--space-2) var(--space-3);
+  border: none;
+  border-radius: var(--radius-sm);
+  font-family: inherit;
+  font-size: var(--font-size-md);
+  line-height: var(--line-height-normal);
+  color: var(--color-text);
+  background-color: transparent;
+}
+
+.reference-picker__input::placeholder {
+  color: var(--color-gray-600);
+}
+
+.reference-picker__input:disabled {
+  background-color: var(--color-surface-muted);
+  color: var(--color-text-muted);
+  cursor: not-allowed;
+}
+
+.reference-picker__clear,
+.reference-picker__trigger {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: var(--space-1);
+  border: none;
+  border-radius: var(--radius-sm);
+  color: var(--color-text-muted);
+  background-color: transparent;
+  cursor: pointer;
+}
+
+.reference-picker__clear:hover:not(:disabled),
+.reference-picker__trigger:hover:not(:disabled) {
+  color: var(--color-text);
+}
+
+.reference-picker__icon {
+  width: var(--icon-size-sm);
+  height: var(--icon-size-sm);
+  flex-shrink: 0;
+}
+
+/* UC-INF-22 — the set-but-unnamed selection. Two weights on purpose: the id is the
+   VALUE and gets body text colour (the same treatment as the read-only ids elsewhere),
+   the sentence is only its explanation and stays muted. Muted throughout rather than
+   warning — see the template note. */
+.reference-picker__unresolved {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  margin: var(--space-1) 0 0;
+}
+
+.reference-picker__unresolved-id {
+  font-size: var(--font-size-sm);
+  color: var(--color-text);
+  overflow-wrap: anywhere;
+}
+
+.reference-picker__unresolved-note {
+  font-size: var(--font-size-xs);
+  color: var(--color-text-muted);
+}
+
+/* The panel is rendered from this component's own template, so these rules need no :deep()
+   (reference-picker.ts did, because reka rendered the panel). The two --reka-* properties are
+   set by ReferencePicker.position(), standing in for reka's popper. */
+.reference-picker__content {
+  /* Reset the UA [popover] box; reka's inline content layout (flex column, no outline). */
+  inset: auto;
+  margin: 0;
+  padding: 0;
+  overflow: visible;
+  /* <body>'s colour, which reka's teleported content inherited, whatever the picker sits in. */
+  color: var(--color-text);
+  display: flex;
+  flex-direction: column;
+  outline: none;
+
+  z-index: var(--z-overlay);
+  min-width: var(--reka-combobox-trigger-width);
+  max-height: var(--reka-combobox-content-available-height);
+  margin-top: var(--space-1);
+  border: var(--border-width) solid var(--color-border);
+  border-radius: var(--radius-sm);
+  background-color: var(--color-surface);
+  box-shadow: var(--elevation-overlay);
+}
+
+/* reka already sets `overflow: auto` on the viewport but hides the scrollbar; with a
+   long person/group list the user needs to SEE that there is more below. */
+.reference-picker__viewport {
+  /* reka's inline viewport layout. */
+  position: relative;
+  flex: 1;
+  overflow: auto;
+
+  padding: var(--space-1);
+  scrollbar-width: thin;
+}
+
+.reference-picker__item {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-sm);
+  font-size: var(--font-size-sm);
+  color: var(--color-text);
+  cursor: pointer;
+  user-select: none;
+}
+
+.reference-picker__item[data-highlighted] {
+  background-color: var(--color-brand-50);
+  outline: none;
+}
+
+.reference-picker__label {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Quiet disambiguator (REQ-UX-18): secondary weight, never competing with the name. */
+.reference-picker__disambiguator {
+  flex-shrink: 0;
+  font-size: var(--font-size-xs);
+  color: var(--color-text-muted);
+}
+
+.reference-picker__state {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-2);
+  margin: 0;
+  padding: var(--space-3);
+  font-size: var(--font-size-sm);
+  color: var(--color-text-muted);
+}
+
+.reference-picker__prerequisite-message {
+  margin: 0;
+  font-weight: var(--font-weight-semibold);
+  color: var(--color-text);
+}
+
+.reference-picker__error {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  margin: 0;
+  color: var(--color-error-text);
+}
+
+.reference-picker__link {
+  color: var(--color-link);
+  font-weight: var(--font-weight-semibold);
+  text-decoration: none;
+}
+
+.reference-picker__link:hover {
+  text-decoration: underline;
+}
+
+.reference-picker__more {
+  width: 100%;
+  padding: var(--space-2) var(--space-3);
+  border: none;
+  border-radius: var(--radius-sm);
+  font-family: inherit;
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-semibold);
+  color: var(--color-link);
+  background-color: transparent;
+  text-align: left;
+  cursor: pointer;
+}
+
+.reference-picker__more:hover:not(:disabled) {
+  background-color: var(--color-surface-muted);
+}

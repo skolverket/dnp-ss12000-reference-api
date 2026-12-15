@@ -1,0 +1,152 @@
+<div class="duty-edit">
+  <!-- Loading: content-shaped skeleton (REQ-UX-20). -->
+  @if (loading()) {
+  <div class="duty-edit__skeleton">
+    <app-skeleton class="duty-edit__skeleton-title" />
+    <app-skeleton />
+    <app-skeleton />
+  </div>
+  } @else if (failed() || !loaded()) {
+  <!-- Error / not-found fallback with a back link (never stranded, REQ-UX-10). -->
+  <app-empty-state [message]="t('duties.detail.notFound')">
+    <button app-button app-empty-state-action variant="secondary" (click)="goBack()">
+      {{ t('duties.detail.back') }}
+    </button>
+  </app-empty-state>
+  } @else if (loaded(); as duty) {
+  <header class="duty-edit__header">
+    <h1 class="duty-edit__title">{{ t('duties.editForm.title') }}</h1>
+  </header>
+
+  <!-- Enter-to-submit via the native form submit handler (REQ-UX-07/21). Same `duty-form`
+       and same field ids as the create view (D23 / UC-INF-74 phase 2a). -->
+  <form class="duty-edit__form" novalidate data-testid="duty-form" (submit)="onSubmit($event)">
+    <!-- UC-INF-31 — the record arrived incomplete, and says so. FORM-LEVEL and FIRST: it is
+         the premise the person error below is a symptom of. WARNING tokens, `role=status`,
+         no control of its own (REQ-UX-15/17/18). Deliberately NOT `person-error`. -->
+    @if (personMissingAtLoad()) {
+    <p class="duty-edit__legacy-notice" role="status" data-testid="incomplete-record-notice">
+      <svg
+        [lucideIcon]="icons.TriangleAlert"
+        class="duty-edit__legacy-icon"
+        aria-hidden="true"
+      ></svg>
+      <span>{{ t('duties.editForm.legacyIncomplete') }}</span>
+    </p>
+    }
+
+    <!-- dutyAt: the canonical ReferencePicker, seeded with the resolved organisation NAME. -->
+    <app-form-field
+      [label]="t('duties.editForm.dutyAt')"
+      required
+      testid="duty-at"
+      [error]="shownError('dutyAt', dutyAtError())"
+    >
+      <app-reference-picker
+        [value]="dutyAtId()"
+        [source]="orgSource"
+        [selectedLabel]="dutyAtSelectedLabel()"
+        [placeholder]="t('duties.editForm.dutyAtPlaceholder')"
+        (valueChange)="setDutyAt($event)"
+      />
+    </app-form-field>
+
+    <app-form-field
+      [label]="t('duties.editForm.dutyRole')"
+      required
+      testid="duty-role"
+      [error]="shownError('dutyRole', dutyRoleError())"
+    >
+      <button
+        app-select
+        [value]="dutyRole()"
+        (valueChange)="setDutyRole($event)"
+        [options]="dutyRoleOptions()"
+        [placeholder]="t('duties.editForm.dutyRolePlaceholder')"
+      ></button>
+    </app-form-field>
+
+    <!-- person: REQUIRED by duty.schema.json (C9), validated exactly like `dutyAt`. The
+         picker's OWN clear control is the only clear affordance (REQ-UX-15). -->
+    <app-form-field
+      [label]="t('duties.editForm.person')"
+      required
+      testid="person"
+      [helper]="t('duties.editForm.personHelper')"
+      [error]="shownError('person', personError())"
+    >
+      <app-reference-picker
+        [value]="personId()"
+        [source]="peopleSource"
+        [selectedLabel]="personSelectedLabel()"
+        [placeholder]="t('duties.editForm.personPlaceholder')"
+        (valueChange)="setPerson($event)"
+      />
+    </app-form-field>
+
+    <!-- Soft, NON-blocking: the picked person has an active enrolment (student OR staff). -->
+    @if (personEnrolled()) {
+    <p class="duty-edit__warning" role="status" data-testid="person-enrolled-warning">
+      <svg
+        [lucideIcon]="icons.TriangleAlert"
+        class="duty-edit__warning-icon"
+        aria-hidden="true"
+      ></svg>
+      <span>{{ t('duties.personEnrolled') }}</span>
+    </p>
+    }
+
+    <!-- Degraded enrichment: a quiet inline notice when a name lookup failed, never a
+         blocking error and never a toast. -->
+    @if (referencesFailed()) {
+    <p class="duty-edit__notice" role="status" data-testid="reference-lookup-failed">
+      {{ t('duties.lookupFailed') }}
+    </p>
+    }
+
+    <!-- Quiet metadata section (REQ-UX-18): the id is NOT editable on edit. It still answers
+         to `record-id`, the SAME id the create form's editable override carries. -->
+    <section class="duty-edit__meta">
+      <h2 class="duty-edit__section-title">{{ t('duties.detail.metadata') }}</h2>
+      <dl class="duty-edit__grid">
+        <div class="duty-edit__row">
+          <dt class="duty-edit__term">{{ t('duties.detail.id') }}</dt>
+          <dd class="duty-edit__def tabular-nums" data-testid="record-id">{{ duty.id }}</dd>
+        </div>
+      </dl>
+    </section>
+
+    <!-- Sticky save bar (REQ-UX-15/21): Save is type="submit", so click AND Enter fire the
+         form's (submit) exactly once — no (save) binding, which would double-submit. -->
+    <app-save-bar
+      [saveDisabled]="submitAttempted() && !isValid()"
+      [loading]="saving() || staleGuard.checking()"
+      [error]="formError() || undefined"
+      (cancel)="goToDetail()"
+    />
+  </form>
+
+  <!-- Stale-edit warning (UC-X-04): shown INSTEAD of the PUT when the record changed since
+       load. No cancel handler is needed (see useStaleEditGuard). -->
+  <app-stale-edit-dialog
+    [(open)]="staleGuard.dialogOpen"
+    (saveAnyway)="staleGuard.onSaveAnyway()"
+    (reload)="staleGuard.onReload()"
+  />
+
+  <!-- Dirty-state leave confirmation (REQ-UX-11). `danger` confirm: the SaveBar's Save is
+       the screen's ONE primary (REQ-UX-18). -->
+  <app-dialog
+    [(open)]="leaveGuard.dialogOpen"
+    [title]="t('duties.leaveConfirm.title')"
+    [confirmLabel]="t('duties.leaveConfirm.confirm')"
+    [cancelLabel]="t('duties.leaveConfirm.cancel')"
+    danger
+    testid="leave-dialog"
+    (confirm)="leaveGuard.onConfirm()"
+    (cancel)="leaveGuard.onCancel()"
+  >
+    <ng-template>{{ t('duties.leaveConfirm.body') }}</ng-template>
+  </app-dialog>
+  }
+</div>

@@ -1,0 +1,34 @@
+<div class="save-bar">
+  <!-- `form-error`, not `save-error`: it is the FORM's error, sibling of FormField's `<field>-error`. -->
+  @if (errorSlot() || error()) {
+  <p class="save-bar__error" role="alert" data-testid="form-error">
+    <svg [lucideIcon]="icons.CircleAlert" class="save-bar__error-icon" aria-hidden="true"></svg>
+    <span
+      >@if (errorSlot()) {<ng-content select="[app-save-bar-error]" />} @else {{{ error() }}}</span
+    >
+  </p>
+  }
+
+  <div class="save-bar__actions">
+    <button
+      app-button
+      variant="secondary"
+      [disabled]="loading()"
+      data-testid="cancel"
+      (click)="cancel.emit()"
+    >
+      {{ t('kit.cancel') }}
+    </button>
+    <button
+      app-button
+      variant="primary"
+      type="submit"
+      [disabled]="saveDisabled()"
+      [loading]="loading()"
+      data-testid="save"
+      (click)="save.emit()"
+    >
+      {{ t('kit.save') }}
+    </button>
+  </div>
+</div>

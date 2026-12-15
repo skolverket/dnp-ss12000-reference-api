@@ -1,0 +1,103 @@
+<div class="org-edit">
+  <!-- Loading: content-shaped skeleton (REQ-UX-20). -->
+  @if (loading()) {
+  <div class="org-edit__skeleton">
+    <app-skeleton class="org-edit__skeleton-title" />
+    <app-skeleton />
+    <app-skeleton />
+  </div>
+  } @else if (failed() || !loaded()) {
+  <!-- Error / not-found fallback with a back link (never stranded, REQ-UX-10). -->
+  <app-empty-state [message]="t('organisations.detail.notFound')">
+    <button app-button app-empty-state-action variant="secondary" (click)="goBack()">
+      {{ t('organisations.detail.back') }}
+    </button>
+  </app-empty-state>
+  } @else if (loaded(); as org) {
+  <header class="org-edit__header">
+    <h1 class="org-edit__title">{{ t('organisations.editForm.title') }}</h1>
+  </header>
+
+  <!-- Enter-to-submit via the native form submit handler (REQ-UX-07/21). Same
+       `school-unit-form` id and field ids as the create view (D23 / UC-INF-74 phase 2a). -->
+  <form
+    class="org-edit__form"
+    novalidate
+    data-testid="school-unit-form"
+    (submit)="onSubmit($event)"
+  >
+    <app-form-field
+      [label]="t('organisations.editForm.displayName')"
+      required
+      testid="display-name"
+      [error]="shownError('displayName', displayNameError())"
+    >
+      <input
+        app-text-input
+        [(value)]="displayName"
+        [placeholder]="t('organisations.editForm.displayNamePlaceholder')"
+        (blur)="touch('displayName')"
+      />
+    </app-form-field>
+
+    <app-form-field
+      [label]="t('organisations.editForm.schoolUnitCode')"
+      required
+      testid="school-unit-code"
+      [error]="shownError('schoolUnitCode', schoolUnitCodeError())"
+    >
+      <input
+        app-text-input
+        [(value)]="schoolUnitCode"
+        [placeholder]="t('organisations.editForm.schoolUnitCodePlaceholder')"
+        (blur)="touch('schoolUnitCode')"
+      />
+    </app-form-field>
+
+    <!-- Quiet metadata section (REQ-UX-18): the id is NOT editable on edit, shown read-only.
+         It still answers to `record-id`, the SAME id the create form's editable override
+         carries: the FUNCTION is identical, and D23 names the function. -->
+    <section class="org-edit__meta">
+      <h2 class="org-edit__section-title">{{ t('organisations.detail.metadata') }}</h2>
+      <dl class="org-edit__grid">
+        <div class="org-edit__row">
+          <dt class="org-edit__term">{{ t('organisations.detail.id') }}</dt>
+          <dd class="org-edit__def tabular-nums" data-testid="record-id">{{ org.id }}</dd>
+        </div>
+      </dl>
+    </section>
+
+    <!-- Sticky save bar (REQ-UX-15/21): Save is type="submit", so click and Enter both
+         trigger the form's (submit) once — no separate (save) binding. -->
+    <app-save-bar
+      [saveDisabled]="submitAttempted() && !isValid()"
+      [loading]="saving() || staleGuard.checking()"
+      [error]="formError() || undefined"
+      (cancel)="goToDetail()"
+    />
+  </form>
+
+  <!-- Dirty-state leave confirmation (REQ-UX-11): `danger` confirm, so the SaveBar's Save
+       stays the screen's ONE primary (REQ-UX-18). -->
+  <app-dialog
+    [(open)]="leaveGuard.dialogOpen"
+    [title]="t('organisations.leaveConfirm.title')"
+    [confirmLabel]="t('organisations.leaveConfirm.confirm')"
+    [cancelLabel]="t('organisations.leaveConfirm.cancel')"
+    danger
+    testid="leave-dialog"
+    (confirm)="leaveGuard.onConfirm()"
+    (cancel)="leaveGuard.onCancel()"
+  >
+    <ng-template>{{ t('organisations.leaveConfirm.body') }}</ng-template>
+  </app-dialog>
+
+  <!-- Stale-edit warning (UC-X-04): shown INSTEAD of the PUT when the record changed since
+       load. No cancel handler is needed (see useStaleEditGuard). -->
+  <app-stale-edit-dialog
+    [(open)]="staleGuard.dialogOpen"
+    (saveAnyway)="staleGuard.onSaveAnyway()"
+    (reload)="staleGuard.onReload()"
+  />
+  }
+</div>

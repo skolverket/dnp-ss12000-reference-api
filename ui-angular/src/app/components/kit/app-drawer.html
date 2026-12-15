@@ -1,0 +1,32 @@
+@if (open()) {
+<dialog
+  app-modal-dialog
+  class="app-drawer__content"
+  data-state="open"
+  [attr.data-testid]="testid() ?? null"
+  [attr.aria-labelledby]="titleId"
+  [attr.aria-describedby]="bodyId"
+  (close)="open.set(false)"
+>
+  <header class="app-drawer__header">
+    <h2 class="app-drawer__title" [id]="titleId">{{ title() }}</h2>
+    <button
+      type="button"
+      class="app-drawer__close"
+      [attr.aria-label]="t('kit.close')"
+      [attr.data-testid]="closeTestid()"
+      (click)="open.set(false)"
+    >
+      <svg [lucideIcon]="icons.X" class="app-drawer__close-icon" aria-hidden="true"></svg>
+    </button>
+  </header>
+  <div class="app-drawer__body" [id]="bodyId">
+    <ng-container [ngTemplateOutlet]="body() ?? null" />
+  </div>
+  @if (footer()) {
+  <footer class="app-drawer__footer">
+    <ng-content select="[app-drawer-footer]" />
+  </footer>
+  }
+</dialog>
+}

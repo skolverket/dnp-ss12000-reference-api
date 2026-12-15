@@ -1,0 +1,122 @@
+<div class="activity-list">
+  <header class="activity-list__header">
+    <h1 class="activity-list__title">{{ t('activities.title') }}</h1>
+    <!-- The single primary action (REQ-UX-18). Hidden when the list is empty: the empty
+         state below then carries the one primary create action, under the SAME testid
+         (the two sites are mutually exclusive, so D23's uniqueness holds). -->
+    @if (!isEmpty()) {
+    <button app-button variant="primary" data-testid="create-activity" (click)="goToCreate()">
+      {{ t('activities.create') }}
+    </button>
+    }
+  </header>
+
+  <!-- Dependency-order empty state (REQ-UX-22 / UC-X-01). -->
+  @if (isEmpty()) {
+  <app-empty-state
+    [message]="t('activities.empty')"
+    [description]="t('activities.emptyDescription')"
+  >
+    <svg app-empty-state-icon [lucideIcon]="icons.Activity"></svg>
+    <button
+      app-button
+      app-empty-state-action
+      variant="primary"
+      data-testid="create-activity"
+      (click)="goToCreate()"
+    >
+      {{ t('activities.create') }}
+    </button>
+  </app-empty-state>
+  } @else {
+  <!-- The shared filters row (styles/base.css .filter-row). -->
+  <div class="filter-row">
+    <!-- Server-side organisation filter (§7.1): sends the SINGLE value organisation=<id>
+         and resets paging on change. The explicit `testid` wins over the field's. -->
+    <app-form-field [label]="t('activities.filters.organisation')">
+      <app-reference-picker
+        [source]="organisationPickerSource"
+        [value]="list.organisationFilter()"
+        (valueChange)="list.applyOrganisation($event)"
+        [placeholder]="t('activities.filters.allOrganisations')"
+        testid="filter-school-unit"
+      />
+    </app-form-field>
+
+    <!-- Client-side text filter over loaded rows (honest — no server text filter). `testid`
+         on the FIELD: FormField writes it onto the control. -->
+    <app-form-field
+      [label]="t('activities.filters.text')"
+      [helper]="t('activities.filters.textHelper')"
+      testid="filter-text"
+    >
+      <input
+        app-text-input
+        [(value)]="list.textFilter"
+        [placeholder]="t('activities.filters.textPlaceholder')"
+      />
+    </app-form-field>
+
+    <div class="filter-row__actions">
+      @if (list.hasActiveFilter()) {
+      <button
+        app-button
+        variant="secondary"
+        data-testid="clear-filters"
+        (click)="list.clearFilters()"
+      >
+        {{ t('activities.filters.clear') }}
+      </button>
+      }
+    </div>
+  </div>
+
+  <!-- Degraded enrichment: a quiet notice, never a blocking error and never a toast. -->
+  @if (list.referencesFailed()) {
+  <p class="activity-list__notice" role="status">{{ t('activities.lookupFailed') }}</p>
+  }
+
+  <!-- UC-INF-29: the load failed, so we hold nothing; the filters stay above. -->
+  @if (list.failed()) {
+  <app-list-load-error (retry)="list.load()" />
+  } @else {
+  <table
+    app-data-table
+    [columns]="columns()"
+    [rows]="list.visibleRows()"
+    [rowKey]="rowKey"
+    [loading]="list.loading()"
+    [sort]="list.sort()"
+    [emptyMessage]="t('activities.empty')"
+    rowClickable
+    [rowTo]="rowTo"
+    testidEntity="activity"
+    (sortChange)="onSort($event)"
+    (rowClick)="onRowClick($event)"
+  ></table>
+
+  <footer class="activity-list__footer">
+    <div class="activity-list__status">
+      <span class="activity-list__count tabular-nums">
+        {{ t('activities.loadedCount', { count: list.totalLoaded() }) }}
+      </span>
+      <!-- Scope of the client-side sort (UC-INF-09 / D1): gone once the cursor is exhausted. -->
+      @if (list.hasMore()) {
+      <span class="activity-list__sort-scope"> {{ t('activities.sortScope') }} </span>
+      }
+    </div>
+    <!-- A failed "Hämta fler" leaves this button and the loaded rows: it IS the retry. -->
+    @if (list.hasMore()) {
+    <button
+      app-button
+      variant="secondary"
+      [loading]="list.loadingMore()"
+      data-testid="load-more"
+      (click)="list.loadMore()"
+    >
+      {{ t('activities.loadMore') }}
+    </button>
+    }
+  </footer>
+  } }
+</div>

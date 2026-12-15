@@ -1,0 +1,37 @@
+@if (open()) {
+<dialog
+  app-modal-dialog
+  class="app-dialog__content"
+  data-state="open"
+  [attr.data-testid]="testid() ?? null"
+  [attr.aria-labelledby]="titleId"
+  [attr.aria-describedby]="bodyId"
+  (close)="open.set(false)"
+>
+  <h2 class="app-dialog__title" [id]="titleId">{{ title() }}</h2>
+  <div class="app-dialog__body" [id]="bodyId">
+    <ng-container [ngTemplateOutlet]="body() ?? null" />
+  </div>
+  <div class="app-dialog__actions">
+    <button
+      app-button
+      variant="secondary"
+      [disabled]="loading()"
+      [attr.data-testid]="actionTestid('cancel')"
+      (click)="onCancel()"
+    >
+      {{ cancelLabel() ?? t('kit.cancel') }}
+    </button>
+    <button
+      app-button
+      [variant]="danger() ? 'danger' : 'primary'"
+      [loading]="loading()"
+      [disabled]="confirmDisabled()"
+      [attr.data-testid]="actionTestid('confirm')"
+      (click)="confirm.emit()"
+    >
+      {{ confirmLabel() ?? t('kit.confirm') }}
+    </button>
+  </div>
+</dialog>
+}

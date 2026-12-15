@@ -1,0 +1,501 @@
+<div class="person-edit">
+  <!-- Loading: content-shaped skeleton (REQ-UX-20). -->
+  @if (loading()) {
+  <div class="person-edit__skeleton">
+    <app-skeleton class="person-edit__skeleton-title" />
+    <app-skeleton />
+    <app-skeleton />
+  </div>
+  } @else if (failed() || !loaded()) {
+  <!-- Error / not-found fallback with a back link (never stranded, REQ-UX-10). -->
+  <app-empty-state [message]="t('persons.detail.notFound')">
+    <button app-button app-empty-state-action variant="secondary" (click)="goBack()">
+      {{ t('persons.detail.back') }}
+    </button>
+  </app-empty-state>
+  } @else if (loaded(); as person) {
+  <header class="person-edit__header">
+    <h1 class="person-edit__title">{{ t('persons.editForm.title') }}</h1>
+  </header>
+
+  <!-- Enter-to-submit via the native form submit handler (REQ-UX-07/21). -->
+  <form class="person-edit__form" novalidate data-testid="person-form" (submit)="onSubmit($event)">
+    <app-form-field
+      [label]="t('persons.editForm.givenName')"
+      required
+      testid="given-name"
+      [error]="shownError('givenName', givenNameError())"
+    >
+      <input
+        app-text-input
+        [(value)]="givenName"
+        [placeholder]="t('persons.editForm.givenNamePlaceholder')"
+        (blur)="touch('givenName')"
+      />
+    </app-form-field>
+
+    <app-form-field [label]="t('persons.editForm.middleName')" testid="middle-name">
+      <input app-text-input [(value)]="middleName" />
+    </app-form-field>
+
+    <app-form-field
+      [label]="t('persons.editForm.familyName')"
+      required
+      testid="family-name"
+      [error]="shownError('familyName', familyNameError())"
+    >
+      <input
+        app-text-input
+        [(value)]="familyName"
+        [placeholder]="t('persons.editForm.familyNamePlaceholder')"
+        (blur)="touch('familyName')"
+      />
+    </app-form-field>
+
+    <!-- EPPN — ONE input (product rule: exactly one EPPN per person). `eppn`, NOT
+         kebab(`eduPersonPrincipalNames`): the wire key names the ARRAY, and this input edits
+         position 0 only (PRESERVATION RULE). -->
+    <app-form-field
+      [label]="t('persons.editForm.eppn.label')"
+      required
+      testid="eppn"
+      [error]="shownError('eppn', eppnError())"
+    >
+      <input
+        app-text-input
+        [(value)]="eppn"
+        [placeholder]="t('persons.editForm.eppn.placeholder')"
+        (blur)="touch('eppn')"
+      />
+    </app-form-field>
+
+    <!-- PRESERVATION RULE: this record holds MORE EPPNs than the form shows. Info tokens,
+         not warning — nothing is wrong and nothing is being lost. role="status" so it is
+         announced on load. -->
+    @if (eppnPreservedNotice()) {
+    <p class="person-edit__notice" role="status" data-testid="eppn-preserved-notice">
+      <svg [lucideIcon]="icons.Info" class="person-edit__error-icon" aria-hidden="true"></svg>
+      <span>{{ eppnPreservedNotice() }}</span>
+    </p>
+    }
+
+    <!-- civicNo group (REQ-UX-21). POLICY: the raw personnummer is NEVER prefilled/displayed.
+         Masked value read-only + "Ändra" swaps in an empty input for a NEW value; nationality
+         is a normal editable field. -->
+    <fieldset class="person-edit__group">
+      <legend class="person-edit__group-legend">{{ t('persons.editForm.civicNo.legend') }}</legend>
+
+      <!-- `civic-no-masked` is the whole of the POLICY's observable surface: whatever this
+           element holds is what the raw value was replaced BY. -->
+      @if (!replaceMode()) {
+      <div class="person-edit__civic-row">
+        <span class="person-edit__civic-value tabular-nums" data-testid="civic-no-masked"
+          >{{ maskedCivicNo() }}</span
+        >
+        <button
+          app-button
+          variant="secondary"
+          data-testid="change-civic-no"
+          (click)="startReplace()"
+        >
+          {{ t('persons.editForm.civicNo.change') }}
+        </button>
+      </div>
+      } @else {
+      <app-form-field
+        [label]="t('persons.editForm.civicNo.newValue')"
+        required
+        testid="civic-no"
+        [error]="shownError('civicNo', civicNoReplacementError())"
+      >
+        <input
+          app-text-input
+          class="tabular-nums"
+          [(value)]="civicNoReplacement"
+          [placeholder]="t('persons.editForm.civicNo.valuePlaceholder')"
+          (blur)="touch('civicNo')"
+        />
+      </app-form-field>
+
+      <!-- Soft, NON-blocking personnummer warning (warning tokens, REQ-UX-17). A SEPARATE id
+           from `civic-no-error`: the two say opposite things about whether the form submits. -->
+      @if (civicNoWarningShown()) {
+      <p class="person-edit__warning" role="status" data-testid="civic-no-warning">
+        <svg
+          [lucideIcon]="icons.TriangleAlert"
+          class="person-edit__error-icon"
+          aria-hidden="true"
+        ></svg>
+        <span>{{ civicNoWarningShown() }}</span>
+      </p>
+      }
+
+      <div class="person-edit__group-actions">
+        <button
+          app-button
+          variant="secondary"
+          data-testid="cancel-civic-no-change"
+          (click)="cancelReplace()"
+        >
+          {{ t('persons.editForm.civicNo.cancelChange') }}
+        </button>
+      </div>
+      }
+
+      <app-form-field
+        [label]="t('persons.editForm.civicNo.nationality')"
+        [helper]="t('persons.editForm.civicNo.nationalityHelper')"
+        testid="nationality"
+        [error]="shownError('nationality', nationalityError())"
+      >
+        <input app-text-input [(value)]="nationality" (blur)="touch('nationality')" />
+      </app-form-field>
+    </fieldset>
+
+    <!-- Optional email rows (value + type enum). Empty rows pruned on submit. -->
+    <fieldset class="person-edit__group">
+      <legend class="person-edit__group-legend">{{ t('persons.editForm.emails.legend') }}</legend>
+
+      <!-- D23 / UC-INF-74 phase 2b-i: THE ROW ID IS BARE AND DELIBERATELY REPEATED —
+           `email-row` on every row, with no per-row suffix — and the controls inside it are
+           bare too; a test reaches a row by position in the query, never by an id. `Email`
+           has no `id` (an anonymous value object), the address is the very thing under edit,
+           a positional index would retarget after a remove, and the row `key` is not
+           addressable from outside. The full argument is in the Vue original. -->
+      @for (row of emailRows(); track row.key; let index = $index) {
+      <div class="person-edit__email-row" data-testid="email-row">
+        <app-form-field
+          [label]="t('persons.editForm.emails.valueLabel')"
+          testid="email-value"
+          [error]="shownEmailValueError(row)"
+        >
+          <input
+            app-text-input
+            [value]="row.value"
+            [placeholder]="t('persons.editForm.emails.valuePlaceholder')"
+            (valueChange)="patchEmail(row, { value: $event })"
+            (blur)="patchEmail(row, { touched: true })"
+          />
+        </app-form-field>
+
+        <app-form-field
+          [label]="t('persons.editForm.emails.typeLabel')"
+          testid="email-type"
+          [error]="shownEmailTypeError(row)"
+        >
+          <button
+            app-select
+            [value]="row.type"
+            [options]="emailTypeOptions()"
+            [placeholder]="t('persons.editForm.emails.typePlaceholder')"
+            (valueChange)="patchEmail(row, { type: $event ?? '' })"
+          ></button>
+        </app-form-field>
+
+        <button
+          app-button
+          variant="secondary"
+          [attr.aria-label]="t('persons.editForm.emails.removeLabel')"
+          data-testid="remove-email"
+          (click)="removeEmail(index)"
+        >
+          <svg [lucideIcon]="icons.Trash2" class="person-edit__row-icon" aria-hidden="true"></svg>
+        </button>
+      </div>
+      }
+
+      <!-- Occurs ONCE, so this one IS unique and `testid()` works on it. -->
+      <div class="person-edit__group-actions">
+        <button app-button variant="secondary" data-testid="add-email" (click)="addEmail()">
+          <svg [lucideIcon]="icons.Plus" class="person-edit__row-icon" aria-hidden="true"></svg>
+          {{ t('persons.editForm.emails.add') }}
+        </button>
+      </div>
+    </fieldset>
+
+    <!-- Enrolments (UC-PER-05): grouped sub-forms, one row per enrolment (REQ-UX-21).
+         enroledAt uses the canonical ReferencePicker (UC-X-01, REQ-VAL-03). NO
+         startDate/endDate (the ingest Enrolment schema has none); programme is not editable
+         and round-trips via the per-row preservation rule. -->
+    <fieldset class="person-edit__group">
+      <legend class="person-edit__group-legend">
+        {{ t('persons.editForm.enrolments.legend') }}
+      </legend>
+
+      <!-- Soft, NON-blocking: this person holds a duty AND carries an enrolment that is not
+           cancelled (student OR staff). Client-side check only. -->
+      @if (enrolmentDutyWarning()) {
+      <p class="person-edit__warning" role="status" data-testid="enrolment-duty-warning">
+        <svg
+          [lucideIcon]="icons.TriangleAlert"
+          class="person-edit__error-icon"
+          aria-hidden="true"
+        ></svg>
+        <span>{{ t('persons.editForm.enrolments.dutyConflict') }}</span>
+      </p>
+      }
+
+      <!-- The row-id ruling at the email fieldset applies here UNCHANGED: `Enrolment` carries
+           no `id`, and `enroledAt.id` is not one (empty on a new row, changes on re-pick, and
+           may repeat across two enrolments at the same organisation). -->
+      @for (row of enrolmentRows(); track row.key; let index = $index) {
+      <div
+        class="person-edit__enrolment-row"
+        [class.person-edit__enrolment-row--cancelled]="row.cancelled"
+        data-testid="enrolment-row"
+      >
+        <!-- enroledAt: the searchable organisation picker. The zero-organisations hint +
+             create link live INSIDE the picker's empty state (UC-X-01). The loaded
+             reference's readOnly displayName (when supplied) seeds the display text. -->
+        <app-form-field
+          [label]="t('persons.editForm.enrolments.enroledAt')"
+          required
+          testid="enroled-at"
+          [error]="shownEnroledAtError(row)"
+        >
+          <app-reference-picker
+            [value]="row.enroledAt"
+            [source]="orgSource"
+            [selectedLabel]="row.original?.enroledAt.displayName ?? ''"
+            [placeholder]="t('persons.editForm.enrolments.enroledAtPlaceholder')"
+            (valueChange)="setEnroledAt(row, $event)"
+          />
+        </app-form-field>
+
+        <app-form-field
+          [label]="t('persons.editForm.enrolments.schoolType')"
+          required
+          testid="school-type"
+          [error]="shownSchoolTypeError(row)"
+        >
+          <button
+            app-select
+            [value]="row.schoolType"
+            [options]="schoolTypeOptions()"
+            [placeholder]="t('persons.editForm.enrolments.schoolTypePlaceholder')"
+            (valueChange)="setSchoolType(row, $event)"
+          ></button>
+        </app-form-field>
+
+        @if (showsSchoolYear(row)) {
+        <app-form-field
+          [label]="t('persons.editForm.enrolments.schoolYear')"
+          required
+          testid="school-year"
+          [error]="shownSchoolYearError(row)"
+        >
+          <input
+            app-text-input
+            inputmode="numeric"
+            [value]="row.schoolYear"
+            [placeholder]="t('persons.editForm.enrolments.schoolYearPlaceholder')"
+            (valueChange)="patchEnrolment(row, { schoolYear: $event })"
+            (blur)="patchEnrolment(row, { touched: true })"
+          />
+        </app-form-field>
+        } @if (showsEducationCode(row)) {
+        <app-form-field
+          [label]="t('persons.editForm.enrolments.educationCode')"
+          required
+          testid="education-code"
+          [error]="shownEducationCodeError(row)"
+        >
+          <input
+            app-text-input
+            [value]="row.educationCode"
+            (valueChange)="patchEnrolment(row, { educationCode: $event })"
+            (blur)="patchEnrolment(row, { touched: true })"
+          />
+        </app-form-field>
+        }
+
+        <!-- cancelled toggle (UC-PER-08): a native checkbox outside a FormField, so the id
+             says what was cancelled. Its ON state renders the warning-token "Avbruten" hint
+             (a separate id: its presence is the assertion). -->
+        <label class="person-edit__enrolment-cancel">
+          <input
+            type="checkbox"
+            [checked]="row.cancelled"
+            data-testid="enrolment-cancelled"
+            (change)="patchEnrolment(row, { cancelled: checked($event) })"
+          />
+          <span>{{ t('persons.editForm.enrolments.cancelledLabel') }}</span>
+        </label>
+        @if (row.cancelled) {
+        <p class="person-edit__warning" role="status" data-testid="enrolment-cancelled-hint">
+          <svg
+            [lucideIcon]="icons.TriangleAlert"
+            class="person-edit__error-icon"
+            aria-hidden="true"
+          ></svg>
+          <span>{{ t('persons.editForm.enrolments.cancelledHint') }}</span>
+        </p>
+        }
+
+        <!-- Remove is DESTRUCTIVE and sits beside the cancelled toggle, which is the
+             non-destructive way to end an enrolment; the label and the `title` tooltip spell
+             out that difference. -->
+        <div class="person-edit__enrolment-actions">
+          <button
+            app-button
+            variant="danger"
+            [attr.aria-label]="t('persons.editForm.enrolments.removeLabel')"
+            [title]="t('persons.editForm.enrolments.removeHint')"
+            data-testid="remove-enrolment"
+            (click)="removeEnrolment(index)"
+          >
+            <svg [lucideIcon]="icons.Trash2" class="person-edit__row-icon" aria-hidden="true"></svg>
+            {{ t('persons.editForm.enrolments.removeLabel') }}
+          </button>
+        </div>
+      </div>
+      }
+
+      <!-- Occurs ONCE (see `add-email`). -->
+      <div class="person-edit__group-actions">
+        <button app-button variant="secondary" data-testid="add-enrolment" (click)="addEnrolment()">
+          <svg [lucideIcon]="icons.Plus" class="person-edit__row-icon" aria-hidden="true"></svg>
+          {{ t('persons.editForm.enrolments.add') }}
+        </button>
+      </div>
+    </fieldset>
+
+    <!-- External identifiers (UC-X-06): the context/value/globallyUnique triplet, one row
+         each (REQ-UX-21). The legend is the DETAIL page's key. `globallyUnique` is a
+         CHECKBOX, not a SelectField: a select binds a string, and `globallyUnique: "true"` is
+         rejected 400 by the gateway. -->
+    <fieldset class="person-edit__group">
+      <legend class="person-edit__group-legend">
+        {{ t('persons.detail.externalIdentifiers.title') }}
+      </legend>
+
+      <!-- The row-id ruling at the email fieldset applies here UNCHANGED: an external
+           identifier has no `id`, and `context` is under edit and may repeat. -->
+      @for (row of externalIdentifierRows(); track row.key; let index = $index) {
+      <div class="person-edit__external-row" data-testid="external-identifier-row">
+        <app-form-field
+          [label]="t('persons.editForm.externalIdentifiers.contextLabel')"
+          required
+          testid="external-identifier-context"
+          [error]="shownExternalIdentifierContextError(row)"
+        >
+          <input
+            app-text-input
+            [value]="row.context"
+            [placeholder]="t('persons.editForm.externalIdentifiers.contextPlaceholder')"
+            (valueChange)="patchExternalIdentifier(row, { context: $event })"
+            (blur)="patchExternalIdentifier(row, { touched: true })"
+          />
+        </app-form-field>
+
+        <app-form-field
+          [label]="t('persons.editForm.externalIdentifiers.valueLabel')"
+          required
+          testid="external-identifier-value"
+          [error]="shownExternalIdentifierValueError(row)"
+        >
+          <input
+            app-text-input
+            [value]="row.value"
+            [placeholder]="t('persons.editForm.externalIdentifiers.valuePlaceholder')"
+            (valueChange)="patchExternalIdentifier(row, { value: $event })"
+            (blur)="patchExternalIdentifier(row, { touched: true })"
+          />
+        </app-form-field>
+
+        <!-- Outside a FormField, matching the enrolment `cancelled` toggle: a bare checkbox
+             in its own label, worded as on the detail page (the same flag). -->
+        <label class="person-edit__external-unique">
+          <input
+            type="checkbox"
+            [checked]="row.globallyUnique"
+            data-testid="external-identifier-globally-unique"
+            (change)="patchExternalIdentifier(row, { globallyUnique: checked($event) })"
+          />
+          <span>{{ t('persons.detail.externalIdentifiers.globallyUnique') }}</span>
+        </label>
+
+        <div class="person-edit__external-actions">
+          <button
+            app-button
+            variant="secondary"
+            [attr.aria-label]="t('persons.editForm.externalIdentifiers.removeLabel')"
+            data-testid="remove-external-identifier"
+            (click)="removeExternalIdentifier(index)"
+          >
+            <svg [lucideIcon]="icons.Trash2" class="person-edit__row-icon" aria-hidden="true"></svg>
+          </button>
+        </div>
+      </div>
+      }
+
+      <!-- Occurs ONCE (see `add-email`). -->
+      <div class="person-edit__group-actions">
+        <button
+          app-button
+          variant="secondary"
+          data-testid="add-external-identifier"
+          (click)="addExternalIdentifier()"
+        >
+          <svg [lucideIcon]="icons.Plus" class="person-edit__row-icon" aria-hidden="true"></svg>
+          {{ t('persons.editForm.externalIdentifiers.add') }}
+        </button>
+      </div>
+    </fieldset>
+
+    <app-form-field [label]="t('persons.editForm.securityMarkingLabel')" testid="security-marking">
+      <button
+        app-select
+        [value]="securityMarking()"
+        [options]="securityMarkingOptions()"
+        (valueChange)="setSecurityMarking($event)"
+      ></button>
+    </app-form-field>
+
+    <!-- Quiet metadata section (REQ-UX-18): the id is NOT editable on edit, shown read-only
+         in tabular figures. `record-id`, the SAME id the Group/Duty forms use for this field. -->
+    <section class="person-edit__meta">
+      <h2 class="person-edit__section-title">{{ t('persons.editForm.metadata') }}</h2>
+      <dl class="person-edit__grid">
+        <div class="person-edit__meta-row">
+          <dt class="person-edit__term">{{ t('persons.editForm.id') }}</dt>
+          <dd class="person-edit__def tabular-nums" data-testid="record-id">{{ person.id }}</dd>
+        </div>
+      </dl>
+    </section>
+
+    <!-- Sticky save bar (REQ-UX-15/21): Save is type="submit", so click AND Enter fire the
+         form's (submit) once — no separate (save) binding. The form-level error slot carries
+         a server 400 (UC-X-01). -->
+    <app-save-bar
+      [saveDisabled]="submitAttempted() && !isValid()"
+      [loading]="saving() || staleGuard.checking()"
+      [error]="formError() || undefined"
+      (cancel)="goToDetail()"
+    />
+  </form>
+
+  <!-- Stale-edit warning (UC-X-04): shown INSTEAD of the PUT when the record changed since
+       load. No cancel handler is needed (see useStaleEditGuard). -->
+  <app-stale-edit-dialog
+    [(open)]="staleGuard.dialogOpen"
+    (saveAnyway)="staleGuard.onSaveAnyway()"
+    (reload)="staleGuard.onReload()"
+  />
+
+  <!-- Dirty-state leave confirmation (REQ-UX-11): `danger` confirm, so the SaveBar's Save
+       stays the screen's ONE primary (REQ-UX-18). -->
+  <app-dialog
+    [(open)]="leaveGuard.dialogOpen"
+    [title]="t('persons.leaveConfirm.title')"
+    [confirmLabel]="t('persons.leaveConfirm.confirm')"
+    [cancelLabel]="t('persons.leaveConfirm.cancel')"
+    danger
+    testid="leave-dialog"
+    (confirm)="leaveGuard.onConfirm()"
+    (cancel)="leaveGuard.onCancel()"
+  >
+    <ng-template>{{ t('persons.leaveConfirm.body') }}</ng-template>
+  </app-dialog>
+  }
+</div>

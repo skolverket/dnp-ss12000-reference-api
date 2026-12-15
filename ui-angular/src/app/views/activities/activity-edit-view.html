@@ -1,0 +1,326 @@
+<div class="activity-edit">
+  <!-- Loading: content-shaped skeleton (REQ-UX-20). -->
+  @if (loading()) {
+  <div class="activity-edit__skeleton">
+    <app-skeleton class="activity-edit__skeleton-title" />
+    <app-skeleton />
+    <app-skeleton />
+  </div>
+  } @else if (failed() || !loaded()) {
+  <!-- Error / not-found fallback with a back link (never stranded, REQ-UX-10). -->
+  <app-empty-state [message]="t('activities.detail.notFound')">
+    <button app-button app-empty-state-action variant="secondary" (click)="goBack()">
+      {{ t('activities.detail.back') }}
+    </button>
+  </app-empty-state>
+  } @else if (loaded(); as activity) {
+  <header class="activity-edit__header">
+    <h1 class="activity-edit__title">{{ t('activities.editForm.title') }}</h1>
+  </header>
+
+  <!-- Enter-to-submit via the native form submit handler (REQ-UX-07/21). Rows are
+       `group-row-<uuid>` / `teacher-row-<uuid>` (D23 phase 2b-ii); a server record holding
+       the same group twice renders two rows with the same id on purpose — the ambiguous id
+       is the only signal that the record is malformed. -->
+  <form
+    class="activity-edit__form"
+    novalidate
+    data-testid="activity-form"
+    (submit)="onSubmit($event)"
+  >
+    <!-- UC-INF-31 — the record arrived incomplete, and says so. WARNING tokens: the user
+         did nothing wrong (REQ-UX-17). -->
+    @if (loadedIncomplete()) {
+    <div class="activity-edit__legacy-notice" role="status" data-testid="legacy-notice">
+      <svg
+        [lucideIcon]="icons.TriangleAlert"
+        class="activity-edit__legacy-icon"
+        aria-hidden="true"
+      ></svg>
+      <div class="activity-edit__legacy-body">
+        <p>{{ t('activities.editForm.legacyIncomplete') }}</p>
+        @if (missingAtLoad().activityType) {
+        <p>{{ t('activities.editForm.legacyActivityType') }}</p>
+        } @if (missingAtLoad().parentActivity) {
+        <p>{{ t('activities.editForm.legacyParentActivity') }}</p>
+        }
+      </div>
+    </div>
+    }
+
+    <app-form-field
+      [label]="t('activities.editForm.displayName')"
+      required
+      testid="display-name"
+      [error]="shownError('displayName', displayNameError())"
+    >
+      <input
+        app-text-input
+        [(value)]="displayName"
+        [placeholder]="t('activities.editForm.displayNamePlaceholder')"
+        (blur)="touch('displayName')"
+      />
+    </app-form-field>
+
+    <!-- organisation: seeded with the resolved organisation NAME. -->
+    <app-form-field
+      [label]="t('activities.editForm.organisation')"
+      required
+      testid="school-unit"
+      [error]="shownError('organisation', organisationError())"
+    >
+      <app-reference-picker
+        [value]="organisationId()"
+        (valueChange)="setOrganisation($event)"
+        [source]="orgPickerSource"
+        [selectedLabel]="organisationSelectedLabel()"
+        [placeholder]="t('activities.editForm.organisationPlaceholder')"
+      />
+      <!-- UC-INF-10 — the picks the organisation change just discarded. -->
+      @if (orgChangeCleared()) {
+      <div class="activity-edit__scope-notice" role="status" data-testid="school-unit-scope-notice">
+        <svg
+          [lucideIcon]="icons.TriangleAlert"
+          class="activity-edit__scope-icon"
+          aria-hidden="true"
+        ></svg>
+        <div class="activity-edit__scope-body">
+          <p>{{ t('activities.orgScope.cleared') }}</p>
+          @if (clearedByOrgChange().groups) {
+          <p>{{ t('activities.orgScope.clearedGroups') }}</p>
+          } @if (clearedByOrgChange().teachers) {
+          <p>{{ t('activities.orgScope.clearedTeachers') }}</p>
+          }
+        </div>
+      </div>
+      }
+    </app-form-field>
+
+    <!-- groups: the MULTI-reference editor, scoped to the organisation (UC-INF-10) and
+         disabled without one. An empty list is an ERROR (D33). -->
+    <app-form-field
+      [label]="t('activities.editForm.groups')"
+      required
+      testid="groups"
+      [helper]="groupsHelper()"
+      [error]="shownError('groups', groupsError())"
+    >
+      <app-reference-picker
+        [(value)]="groups.picked"
+        [source]="groupPickerSource()"
+        [disabled]="organisationId() === ''"
+        [placeholder]="t('activities.editForm.groupsPlaceholder')"
+        (selected)="onGroupSelected($event)"
+      />
+      @if (groups.rows().length > 0) {
+      <ul class="activity-edit__rows">
+        @for (row of groups.rows(); track row.id; let i = $index) {
+        <li class="activity-edit__row" [attr.data-testid]="'group-row-' + row.id">
+          <span class="activity-edit__row-label">{{ row.label }}</span>
+          <button
+            app-button
+            variant="secondary"
+            class="activity-edit__row-remove"
+            [attr.aria-label]="t('activities.editForm.groupsRemoveLabel', { name: row.label })"
+            data-testid="remove-group"
+            (click)="removeGroup(i)"
+          >
+            <svg
+              [lucideIcon]="icons.Trash2"
+              class="activity-edit__row-icon"
+              aria-hidden="true"
+            ></svg>
+          </button>
+        </li>
+        }
+      </ul>
+      } @if (groups.duplicate()) {
+      <p class="activity-edit__notice" role="status" data-testid="groups-duplicate">
+        {{ t('activities.editForm.groupsDuplicate') }}
+      </p>
+      }
+    </app-form-field>
+
+    <!-- activityType is REQUIRED (UC-INF-27): no clear affordance. -->
+    <app-form-field
+      [label]="t('activities.editForm.activityType')"
+      required
+      testid="activity-type"
+      [helper]="t('activities.editForm.activityTypeHelper')"
+      [error]="shownError('activityType', activityTypeError())"
+    >
+      <button
+        app-select
+        [value]="activityType()"
+        (valueChange)="setActivityType($event)"
+        [options]="activityTypeOptions()"
+        [placeholder]="t('activities.editForm.activityTypePlaceholder')"
+      ></button>
+    </app-form-field>
+
+    <!-- teachers: the SAME multi-reference editor over duties. Optional: removing every
+         row sends an explicit empty list. -->
+    <app-form-field
+      [label]="t('activities.editForm.teachers')"
+      testid="teachers"
+      [helper]="teachersHelper()"
+    >
+      <app-reference-picker
+        [(value)]="teachers.picked"
+        [source]="dutyPickerSource()"
+        [disabled]="organisationId() === ''"
+        [placeholder]="t('activities.editForm.teachersPlaceholder')"
+        (selected)="teachers.add($event)"
+      />
+      @if (teachers.rows().length > 0) {
+      <ul class="activity-edit__rows">
+        @for (row of teachers.rows(); track row.id; let i = $index) {
+        <li class="activity-edit__row" [attr.data-testid]="'teacher-row-' + row.id">
+          <span class="activity-edit__row-label">{{ row.label }}</span>
+          <button
+            app-button
+            variant="secondary"
+            class="activity-edit__row-remove"
+            [attr.aria-label]="t('activities.editForm.teachersRemoveLabel', { name: row.label })"
+            data-testid="remove-teacher"
+            (click)="teachers.remove(i)"
+          >
+            <svg
+              [lucideIcon]="icons.Trash2"
+              class="activity-edit__row-icon"
+              aria-hidden="true"
+            ></svg>
+          </button>
+        </li>
+        }
+      </ul>
+      } @if (teachers.duplicate()) {
+      <p class="activity-edit__notice" role="status" data-testid="teachers-duplicate">
+        {{ t('activities.editForm.teachersDuplicate') }}
+      </p>
+      }
+    </app-form-field>
+
+    <!-- Skolverket's live list of test activities (open data, fetched by the browser): a pick
+         writes its id into the field below, and a stored id that is in the list is named here.
+         Optional by itself — the REQUIRED value is the id below. -->
+    <app-form-field
+      [label]="t('activities.skolverket.search')"
+      testid="skolverket-activity"
+      [helper]="t('activities.skolverket.searchHelper')"
+    >
+      <app-reference-picker
+        [value]="skolverketActivity()?.id ?? ''"
+        [selectedLabel]="skolverketActivity()?.displayName ?? ''"
+        [source]="skolverket.source"
+        [placeholder]="t('activities.skolverket.searchPlaceholder')"
+        (valueChange)="setParentActivity($event)"
+      />
+      <!-- Soft, NON-blocking (warning tokens): the test activity is for ONE school type, which
+           the school unit (per Skolverket) or some of the groups do not have. -->
+      @if (unitSchoolTypeMismatch(); as unitSchoolTypes) {
+      <p class="activity-edit__warning" role="status" data-testid="parent-school-unit-mismatch">
+        <svg
+          [lucideIcon]="icons.TriangleAlert"
+          class="activity-edit__scope-icon"
+          aria-hidden="true"
+        ></svg>
+        <span
+          >{{ t('activities.skolverket.schoolUnitMismatch', { schoolType: parentSchoolType(),
+          schoolTypes: unitSchoolTypes.join(', ') || '–' }) }}</span
+        >
+      </p>
+      } @if (groupsOfOtherSchoolType().length > 0) {
+      <p class="activity-edit__warning" role="status" data-testid="parent-groups-mismatch">
+        <svg
+          [lucideIcon]="icons.TriangleAlert"
+          class="activity-edit__scope-icon"
+          aria-hidden="true"
+        ></svg>
+        <span
+          >{{ t('activities.skolverket.groupsMismatch', { schoolType: parentSchoolType(), groups:
+          groupsOfOtherSchoolType().join(', ') }) }}</span
+        >
+      </p>
+      }
+    </app-form-field>
+
+    <!-- parentActivity — the Skolverket activity id, prefilled verbatim. The text input
+         stays, for an id the list above does not have or cannot currently serve. -->
+    <app-form-field
+      [label]="t('activities.editForm.parentActivity')"
+      required
+      testid="parent-activity"
+      [helper]="t('activities.editForm.parentActivityHelper')"
+      [error]="shownError('parentActivity', parentActivityError())"
+    >
+      <input
+        app-text-input
+        [(value)]="parentActivityId"
+        class="tabular-nums"
+        [placeholder]="t('activities.editForm.parentActivityPlaceholder')"
+        (blur)="touch('parentActivity')"
+      />
+      <!-- Soft, NON-blocking (warning tokens): Skolverket's list loaded and does not have
+           this id. Never shown when the list could not be fetched. -->
+      @if (parentActivityUnknown()) {
+      <p class="activity-edit__warning" role="status" data-testid="parent-activity-unknown">
+        <svg
+          [lucideIcon]="icons.TriangleAlert"
+          class="activity-edit__scope-icon"
+          aria-hidden="true"
+        ></svg>
+        <span>{{ t('activities.skolverket.unknownId') }}</span>
+      </p>
+      }
+    </app-form-field>
+
+    <!-- Degraded enrichment: a quiet inline notice, never a blocking error or a toast. -->
+    @if (referencesFailed()) {
+    <p class="activity-edit__notice" role="status" data-testid="references-failed">
+      {{ t('activities.lookupFailed') }}
+    </p>
+    }
+
+    <!-- Quiet metadata section (REQ-UX-18): the id is read-only on edit. -->
+    <section class="activity-edit__meta">
+      <h2 class="activity-edit__section-title">{{ t('activities.detail.metadata') }}</h2>
+      <dl class="activity-edit__grid">
+        <div class="activity-edit__row-meta">
+          <dt class="activity-edit__term">{{ t('activities.detail.id') }}</dt>
+          <dd class="activity-edit__def tabular-nums" data-testid="record-id">{{ activity.id }}</dd>
+        </div>
+      </dl>
+    </section>
+
+    <!-- Sticky save bar: Save is type="submit", so no (save) binding (double submit). -->
+    <app-save-bar
+      [saveDisabled]="submitAttempted() && !isValid()"
+      [loading]="saving() || staleGuard.checking()"
+      [error]="formError() || undefined"
+      (cancel)="goToDetail()"
+    />
+  </form>
+
+  <!-- Stale-edit warning (UC-X-04): shown INSTEAD of the PUT when the record changed. -->
+  <app-stale-edit-dialog
+    [(open)]="staleGuard.dialogOpen"
+    (saveAnyway)="staleGuard.onSaveAnyway()"
+    (reload)="staleGuard.onReload()"
+  />
+
+  <!-- Dirty-state leave confirmation (REQ-UX-11): `danger`, so Save stays the ONE primary. -->
+  <app-dialog
+    [(open)]="leaveGuard.dialogOpen"
+    [title]="t('activities.leaveConfirm.title')"
+    [confirmLabel]="t('activities.leaveConfirm.confirm')"
+    [cancelLabel]="t('activities.leaveConfirm.cancel')"
+    danger
+    testid="leave-dialog"
+    (confirm)="leaveGuard.onConfirm()"
+    (cancel)="leaveGuard.onCancel()"
+  >
+    <ng-template>{{ t('activities.leaveConfirm.body') }}</ng-template>
+  </app-dialog>
+  }
+</div>

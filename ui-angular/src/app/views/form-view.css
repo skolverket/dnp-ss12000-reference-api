@@ -1,0 +1,217 @@
+/* Rules the create, edit and import pages share. Each page lists this file before its
+   own stylesheet (`styleUrls`), so a rule in the page file still wins. */
+
+:host {
+  display: block;
+}
+
+.org-create,
+.org-edit,
+.person-create,
+.person-edit,
+.group-create,
+.group-edit,
+.duty-create,
+.duty-edit,
+.activity-create,
+.activity-edit {
+  padding: var(--space-8);
+  max-width: 60ch;
+}
+
+.org-edit__skeleton,
+.person-edit__skeleton,
+.group-edit__skeleton,
+.duty-edit__skeleton,
+.activity-edit__skeleton {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.org-edit__skeleton-title,
+.person-edit__skeleton-title,
+.group-edit__skeleton-title,
+.duty-edit__skeleton-title,
+.activity-edit__skeleton-title {
+  max-width: 40%;
+  height: var(--font-size-xl);
+}
+
+.org-create__header,
+.org-edit__header,
+.person-create__header,
+.person-edit__header,
+.person-import__header,
+.group-create__header,
+.group-edit__header,
+.duty-create__header,
+.duty-edit__header,
+.activity-create__header,
+.activity-edit__header {
+  margin-bottom: var(--space-6);
+}
+
+.org-create__title,
+.org-edit__title,
+.person-create__title,
+.person-edit__title,
+.person-import__title,
+.group-create__title,
+.group-edit__title,
+.duty-create__title,
+.duty-edit__title,
+.activity-create__title,
+.activity-edit__title {
+  margin: 0;
+  font-size: var(--font-size-xl);
+  font-weight: var(--font-weight-semibold);
+  line-height: var(--line-height-tight);
+  color: var(--color-text);
+}
+
+.org-create__form,
+.org-edit__form,
+.person-create__form,
+.person-edit__form,
+.group-create__form,
+.group-edit__form,
+.duty-create__form,
+.duty-edit__form,
+.activity-create__form,
+.activity-edit__form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+/* UC-INF-31 — the "loaded incomplete" notice. WARNING tokens (REQ-UX-17): the record
+   needs attention but nothing failed and the user made no mistake, so it must not read
+   as one more red error beside the required ones. `flex-start` because this is prose over
+   several lines, not a single-line notice. */
+.group-edit__legacy-notice,
+.duty-edit__legacy-notice,
+.activity-edit__legacy-notice,
+.duty-create__warning,
+.duty-edit__warning,
+.group-create__warning,
+.group-edit__warning {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-2);
+  margin: 0;
+  padding: var(--space-3);
+  border: var(--border-width) solid var(--color-warning-border);
+  border-radius: var(--radius-sm);
+  background-color: var(--color-warning-bg);
+  font-size: var(--font-size-sm);
+  line-height: var(--line-height-normal);
+  color: var(--color-warning-text);
+}
+
+.group-edit__legacy-icon,
+.duty-edit__legacy-icon,
+.activity-edit__legacy-icon,
+.duty-create__warning-icon,
+.duty-edit__warning-icon,
+.group-create__warning-icon,
+.group-edit__warning-icon {
+  flex-shrink: 0;
+  width: var(--icon-size-sm);
+  height: var(--icon-size-sm);
+}
+
+.person-create__row-icon,
+.person-edit__row-icon,
+.group-create__row-icon,
+.activity-create__row-icon,
+.activity-edit__row-icon {
+  width: var(--icon-size-sm);
+  height: var(--icon-size-sm);
+}
+
+.org-edit__meta,
+.person-edit__meta,
+.group-edit__meta,
+.duty-edit__meta,
+.activity-edit__meta {
+  border-top: var(--border-width) solid var(--color-border);
+  padding-top: var(--space-4);
+}
+
+.org-edit__section-title,
+.person-edit__section-title,
+.group-edit__section-title,
+.duty-edit__section-title,
+.activity-edit__section-title {
+  margin: 0 0 var(--space-4);
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-semibold);
+  color: var(--color-text-muted);
+}
+
+.org-edit__grid,
+.person-edit__grid,
+.group-edit__grid,
+.duty-edit__grid,
+.activity-edit__grid {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  margin: 0;
+}
+
+.org-edit__row,
+.group-edit__row,
+.duty-edit__row {
+  display: grid;
+  grid-template-columns: 12rem 1fr;
+  gap: var(--space-4);
+}
+
+.org-edit__term,
+.person-edit__term,
+.group-edit__term,
+.duty-edit__term,
+.activity-edit__term {
+  font-size: var(--font-size-sm);
+  color: var(--color-text-muted);
+}
+
+.org-edit__def,
+.person-edit__def,
+.group-edit__def,
+.duty-edit__def,
+.activity-edit__def {
+  margin: 0;
+  font-size: var(--font-size-sm);
+  color: var(--color-text);
+}
+
+.org-create__advanced,
+.person-create__advanced,
+.group-create__advanced,
+.duty-create__advanced,
+.activity-create__advanced {
+  border-top: var(--border-width) solid var(--color-border);
+  padding-top: var(--space-4);
+}
+
+.org-create__advanced-summary,
+.person-create__advanced-summary,
+.group-create__advanced-summary,
+.duty-create__advanced-summary,
+.activity-create__advanced-summary {
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-semibold);
+  color: var(--color-text);
+  cursor: pointer;
+}
+
+.org-create__advanced-body,
+.person-create__advanced-body,
+.group-create__advanced-body,
+.duty-create__advanced-body,
+.activity-create__advanced-body {
+  margin-top: var(--space-4);
+}

@@ -1,0 +1,48 @@
+/* The host is the <span>: the Vue root rules (.app-badge and its variants) are :host. */
+:host {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  padding: var(--space-1) var(--space-2);
+  border: var(--border-width) solid;
+  border-radius: var(--radius-sm);
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-semibold);
+  line-height: var(--line-height-tight);
+}
+
+:host(.app-badge--error) {
+  color: var(--color-error-text);
+  border-color: var(--color-error-border);
+  background-color: var(--color-error-bg);
+}
+
+:host(.app-badge--warning) {
+  color: var(--color-warning-text);
+  border-color: var(--color-warning-border);
+  background-color: var(--color-warning-bg);
+}
+
+:host(.app-badge--info) {
+  color: var(--color-info-text);
+  border-color: var(--color-info-border);
+  background-color: var(--color-info-bg);
+}
+
+:host(.app-badge--success) {
+  color: var(--color-success-text);
+  border-color: var(--color-success-border);
+  background-color: var(--color-success-bg);
+}
+
+:host(.app-badge--neutral) {
+  color: var(--color-text-muted);
+  border-color: var(--color-border);
+  background-color: var(--color-gray-100);
+}
+
+.app-badge__icon {
+  width: var(--icon-size-sm);
+  height: var(--icon-size-sm);
+  flex-shrink: 0;
+}

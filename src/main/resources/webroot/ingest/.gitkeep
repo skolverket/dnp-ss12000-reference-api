@@ -1,0 +1,3 @@
+# Classpath web root served by DataIngestGatewayVerticle at /ui/.
+# `mvn package` copies the built UI (ui-angular/dist) into target/classes/webroot/ingest,
+# so nothing here is ever committed. Naming mirrors openapi/ingest vs openapi/expose.

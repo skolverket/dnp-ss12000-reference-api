@@ -139,4 +139,51 @@ class PersonsHandlerTest extends AbstractRestApiHelper {
             })));
       }));
   }
+  // --- The SS12000 relationship.* filter (enrolment only), gated in the handler. ---
+
+  private void getPersonsExpecting(Vertx vertx, VertxTestContext testContext, String query, int expectedStatus) {
+    StreamingService streamingService = Mockito.mock(StreamingService.class);
+    Mockito.when(streamingService.getStream(any(), any())).thenReturn(Future.succeededFuture());
+
+    mockServer(vertx, HttpMethod.GET, BASE_URI, PersonsHandler.getPersons(streamingService), testContext)
+      .onComplete(testContext.succeeding(port -> {
+        WebClient client = WebClient.create(vertx);
+        client.get(port, "localhost", BASE_URI + query)
+          .send()
+          .onComplete(testContext.succeeding(response -> testContext.verify(() -> {
+            assertEquals(expectedStatus, response.statusCode());
+            testContext.completeNow();
+          })));
+      }));
+  }
+
+  @Test
+  @DisplayName("GET /persons?relationship.entity.type=enrolment&relationship.organisation= is the supported filter.")
+  @Timeout(value = 10, timeUnit = TimeUnit.SECONDS)
+  void getPersonsByEnrolmentOrganisation(Vertx vertx, VertxTestContext testContext) {
+    getPersonsExpecting(vertx, testContext,
+      "?relationship.entity.type=enrolment&relationship.organisation=" + UUID.randomUUID(), 200);
+  }
+
+  @Test
+  @DisplayName("GET /persons?relationship.organisation= without the entity type is rejected (would mean all relation kinds).")
+  @Timeout(value = 10, timeUnit = TimeUnit.SECONDS)
+  void getPersonsByOrganisationWithoutEntityTypeIsBadRequest(Vertx vertx, VertxTestContext testContext) {
+    getPersonsExpecting(vertx, testContext, "?relationship.organisation=" + UUID.randomUUID(), 400);
+  }
+
+  @Test
+  @DisplayName("GET /persons with an unimplemented relationship.entity.type is rejected.")
+  @Timeout(value = 10, timeUnit = TimeUnit.SECONDS)
+  void getPersonsByUnsupportedEntityTypeIsBadRequest(Vertx vertx, VertxTestContext testContext) {
+    getPersonsExpecting(vertx, testContext,
+      "?relationship.entity.type=duty&relationship.organisation=" + UUID.randomUUID(), 400);
+  }
+
+  @Test
+  @DisplayName("requireSupportedRelationshipFilter: no relationship params is a no-op.")
+  void relationshipFilterAbsentIsAccepted() {
+    PersonsHandler.requireSupportedRelationshipFilter(
+      new JsonObject().put("req", new JsonObject().put("nameContains", "and")));
+  }
 }

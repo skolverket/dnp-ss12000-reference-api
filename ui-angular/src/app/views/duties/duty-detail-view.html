@@ -1,0 +1,151 @@
+<div class="duty-detail">
+  <!-- Loading: content-shaped skeleton (REQ-UX-20). -->
+  @if (loading()) {
+  <div class="duty-detail__skeleton">
+    <app-skeleton class="duty-detail__skeleton-title" />
+    <app-skeleton />
+    <app-skeleton />
+  </div>
+  } @else if (failed() || !duty()) {
+  <!--
+    data-testid (D23 / UC-INF-74 phase 4b-i) — THE SHARED DETAIL TRIAD: bare `back`,
+    `delete`, `edit`, identical across the detail screens. `back` lives in this not-found
+    branch and the other two in the loaded header, so no state renders more than one.
+  -->
+  <!-- Error / not-found fallback with a back link (never stranded, REQ-UX-10). -->
+  <app-empty-state [message]="t('duties.detail.notFound')">
+    <button
+      app-button
+      app-empty-state-action
+      variant="secondary"
+      data-testid="back"
+      (click)="goBack()"
+    >
+      {{ t('duties.detail.back') }}
+    </button>
+  </app-empty-state>
+  } @else if (duty(); as duty) {
+  <!-- Identity header leads (REQ-UX-18). The dutyRole LABEL is the identity a duty has of
+       its own; the dutyRole VALUE stays the exact contract literal. -->
+  <header class="duty-detail__header">
+    <h1 class="duty-detail__title">{{ dutyRoleLabel() }}</h1>
+    <!-- Redigera is the screen's ONE primary action (UC-DUT-03); delete (UC-DUT-04) is a
+         quiet secondary — the destructive emphasis lives inside the danger dialog. -->
+    <div class="duty-detail__actions">
+      <button app-button variant="secondary" data-testid="delete" (click)="deleteOpen.set(true)">
+        {{ t('duties.detail.delete') }}
+      </button>
+      <button app-button variant="primary" data-testid="edit" (click)="goToEdit()">
+        {{ t('duties.detail.edit') }}
+      </button>
+    </div>
+  </header>
+
+  <!-- Person chip → the person detail, named by the batch lookup (embedded name / id as
+       the fallback) and disambiguated by an ALWAYS-masked civicNo (REQ-UX-09). `person` is
+       optional on a Duty, so an unassigned duty says so explicitly. -->
+  <section class="duty-detail__section">
+    <h2 class="duty-detail__section-title">{{ t('duties.detail.person') }}</h2>
+    @if (duty.person; as person) {
+    <div class="duty-detail__reference">
+      <!-- Skeleton only while the in-flight lookup could still turn a bare id into a name. -->
+      @if (references.isPersonNamePending(person)) {
+      <app-skeleton class="duty-detail__name-skeleton" />
+      } @else {
+      <a class="duty-detail__link" [routerLink]="['/persons', person.id]">
+        {{ references.personLabel(person) }}
+      </a>
+      }
+      <!-- The quiet disambiguator, or the explicit marker for an unresolvable reference.
+           Mutually exclusive by construction: no Person, no civicNo. -->
+      @if (references.personCivicNo(person)) {
+      <span class="duty-detail__civic tabular-nums"> {{ references.personCivicNo(person) }} </span>
+      } @else if (references.isPersonMissing(person)) {
+      <span class="duty-detail__missing">{{ t('duties.missingPerson') }}</span>
+      }
+    </div>
+    } @else {
+    <p class="duty-detail__empty">{{ t('duties.noPerson') }}</p>
+    }
+  </section>
+
+  <!-- dutyAt chip → the organisation detail, resolved by the same lookup pass. -->
+  <section class="duty-detail__section">
+    <h2 class="duty-detail__section-title">{{ t('duties.detail.organisation') }}</h2>
+    <div class="duty-detail__reference">
+      @if (references.isOrganisationNamePending(duty.dutyAt)) {
+      <app-skeleton class="duty-detail__name-skeleton" />
+      } @else {
+      <a class="duty-detail__link" [routerLink]="['/organisations', duty.dutyAt.id]">
+        {{ references.organisationLabel(duty.dutyAt) }}
+      </a>
+      } @if (references.isOrganisationMissing(duty.dutyAt)) {
+      <span class="duty-detail__missing">{{ t('duties.missingOrganisation') }}</span>
+      }
+    </div>
+  </section>
+
+  <!-- Degraded enrichment: a quiet inline notice, never a blocking error and never a
+       toast — the chips above still render and still link. -->
+  @if (references.failed()) {
+  <p class="duty-detail__notice" role="status">{{ t('duties.lookupFailed') }}</p>
+  }
+
+  <!-- Quiet metadata section (REQ-UX-18): ids/dates in tabular figures. -->
+  <section class="duty-detail__section">
+    <h2 class="duty-detail__section-title">{{ t('duties.detail.metadata') }}</h2>
+    <dl class="duty-detail__grid">
+      <div class="duty-detail__row">
+        <dt class="duty-detail__term">{{ t('duties.detail.id') }}</dt>
+        <dd class="duty-detail__def tabular-nums">{{ duty.id }}</dd>
+      </div>
+      <div class="duty-detail__row">
+        <dt class="duty-detail__term">{{ t('duties.detail.created') }}</dt>
+        <dd class="duty-detail__def tabular-nums">
+          {{ formatDateTime(duty.meta?.created) || '—' }}
+        </dd>
+      </div>
+      <div class="duty-detail__row">
+        <dt class="duty-detail__term">{{ t('duties.detail.modified') }}</dt>
+        <dd class="duty-detail__def tabular-nums">
+          {{ formatDateTime(duty.meta?.modified) || '—' }}
+        </dd>
+      </div>
+    </dl>
+  </section>
+
+  <!-- UC-DUT-04: typed-confirmation delete (REQ-UX-08) via the shared gate. `matchText` is
+       the role LABEL — the h1's string and the one in the input label — so "type what you
+       see" holds in every locale and stays armable while the name lookups are degraded. -->
+  <app-typed-delete-dialog
+    [(open)]="deleteOpen"
+    [title]="t('duties.deleteConfirm.title')"
+    [body]="deleteBody()"
+    [warning]="t('duties.deleteConfirm.warning')"
+    [inputLabel]="t('duties.deleteConfirm.label', { role: dutyRoleLabel() })"
+    [helper]="t('duties.deleteConfirm.helper')"
+    [confirmLabel]="t('duties.deleteConfirm.confirm')"
+    [cancelLabel]="t('duties.deleteConfirm.cancel')"
+    [matchText]="dutyRoleLabel()"
+    [loading]="deleting()"
+    (confirm)="onDeleteConfirm()"
+  />
+
+  <!-- UC-DUT-05 / REQ-REL-01: the activities this duty teaches, via ONE
+       `GET /activities?teacher={dutyId}`. `testidEntity` names what ONE ROW is (an
+       Activity), the same word the organisation screen uses. Adds no button. -->
+  <app-related-entities-panel
+    [title]="t('relations.dutyActivities.title')"
+    [emptyMessage]="t('relations.dutyActivities.empty')"
+    [recordId]="duty.id"
+    [fetchRelated]="fetchTaughtActivities"
+    testidEntity="activity"
+    [label]="relationRows.activity.label"
+    [meta]="relationRows.activity.meta"
+    [to]="relationRows.activity.to"
+  />
+
+  <!-- UC-MON-04 / REQ-REL-03: the mandatory Related-logs panel. Adds no button. -->
+  <app-related-logs-panel resourceType="Duty" [resourceId]="duty.id" />
+  }
+</div>

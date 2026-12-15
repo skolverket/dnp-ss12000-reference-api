@@ -1,0 +1,101 @@
+/* Rules the person create and edit pages share, on top of ../form-view.css. */
+
+/* Field group (REQ-UX-21): reset the native fieldset chrome, keep a hairline. */
+.person-create__group,
+.person-edit__group {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  margin: 0;
+  padding: var(--space-4);
+  border: var(--border-width) solid var(--color-border);
+  border-radius: var(--radius-md);
+}
+
+.person-create__group-legend,
+.person-edit__group-legend {
+  padding: 0 var(--space-2);
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-semibold);
+  color: var(--color-text);
+}
+
+.person-create__email-row,
+.person-edit__email-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr auto;
+  align-items: flex-start;
+  gap: var(--space-2);
+}
+
+.person-create__group-actions,
+.person-edit__group-actions {
+  display: flex;
+}
+
+/* Enrolment rows (UC-PER-03/05): each enrolment is its own bordered sub-form so the
+   grouped fields read as one unit. */
+.person-create__enrolment-row,
+.person-edit__enrolment-row {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding: var(--space-4);
+  border: var(--border-width) solid var(--color-border);
+  border-radius: var(--radius-sm);
+}
+
+.person-create__enrolment-actions,
+.person-edit__enrolment-actions {
+  display: flex;
+  justify-content: flex-end;
+}
+
+/* External identifier rows (UC-X-06): a bordered sub-form like an enrolment row, rather
+   than the email row's grid, because the triplet reads as one unit. */
+.person-create__external-row,
+.person-edit__external-row {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding: var(--space-4);
+  border: var(--border-width) solid var(--color-border);
+  border-radius: var(--radius-sm);
+}
+
+.person-create__external-unique,
+.person-edit__external-unique {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  font-size: var(--font-size-sm);
+  color: var(--color-text);
+}
+
+.person-create__external-actions,
+.person-edit__external-actions {
+  display: flex;
+  justify-content: flex-end;
+}
+
+/* Soft personnummer warning — warning tokens, never error (REQ-UX-17). */
+.person-create__warning,
+.person-edit__warning {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin: 0;
+  padding: var(--space-2) var(--space-3);
+  border: var(--border-width) solid var(--color-warning-border);
+  border-radius: var(--radius-sm);
+  background-color: var(--color-warning-bg);
+  font-size: var(--font-size-xs);
+  color: var(--color-warning-text);
+}
+
+.person-create__error-icon,
+.person-edit__error-icon {
+  width: var(--icon-size-sm);
+  height: var(--icon-size-sm);
+  flex-shrink: 0;
+}

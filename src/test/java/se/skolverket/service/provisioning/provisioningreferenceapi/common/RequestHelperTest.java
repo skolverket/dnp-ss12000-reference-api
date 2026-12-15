@@ -1,6 +1,7 @@
 package se.skolverket.service.provisioning.provisioningreferenceapi.common;
 
 import io.vertx.core.MultiMap;
+import io.vertx.core.json.JsonArray;
 import io.vertx.core.json.JsonObject;
 import org.junit.jupiter.api.Test;
 import se.skolverket.service.provisioning.provisioningreferenceapi.common.helper.RequestHelper;
@@ -60,5 +61,27 @@ public class RequestHelperTest {
     JsonObject queryOptions = RequestHelper.parseQueryOptions(queryParams);
     assertEquals(666, queryOptions.getJsonObject("cursor").getInteger("limit"));
     assertEquals("2005-01-01T12:13:13.000Z", queryOptions.getJsonObject("req").getString("meta.modified.after"));
+  }
+
+  @Test
+  void parseQueryOptionsPassesStandardFilterParamThrough() {
+    MultiMap queryParams = MultiMap.caseInsensitiveMultiMap();
+    queryParams.set("person", "person-1");
+
+    JsonObject queryOptions = RequestHelper.parseQueryOptions(queryParams);
+    // A single-valued, non-special parameter is passed through into the request object
+    // so the per-service query builder can map it to a Mongo filter.
+    assertEquals("person-1", queryOptions.getJsonObject("req").getString("person"));
+  }
+
+  @Test
+  void parseQueryOptionsCollectsRepeatedFilterParamAsArray() {
+    MultiMap queryParams = MultiMap.caseInsensitiveMultiMap();
+    queryParams.add("groupType", "Klass");
+    queryParams.add("groupType", "Mentor");
+
+    JsonObject queryOptions = RequestHelper.parseQueryOptions(queryParams);
+    // Repeated parameters are stored as an array so they can drive an `$in` filter.
+    assertEquals(new JsonArray().add("Klass").add("Mentor"), queryOptions.getJsonObject("req").getJsonArray("groupType"));
   }
 }

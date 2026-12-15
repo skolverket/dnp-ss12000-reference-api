@@ -2,6 +2,7 @@ package se.skolverket.service.provisioning.provisioningreferenceapi.common.helpe
 
 import io.vertx.core.MultiMap;
 import io.vertx.core.buffer.Buffer;
+import io.vertx.core.json.JsonArray;
 import io.vertx.core.json.JsonObject;
 import io.vertx.ext.web.RoutingContext;
 import lombok.extern.slf4j.Slf4j;
@@ -46,7 +47,7 @@ public class RequestHelper {
       // -1 == no limit
       .put(PT_CURSOR, new JsonObject().put(QP_LIMIT, -1));
 
-    queryParams.forEach((k, v) -> {
+    queryParams.forEach((k, _) -> {
       switch (k) {
         case QP_PAGE_TOKEN:
           // ignore
@@ -74,7 +75,17 @@ public class RequestHelper {
             .put(QP_ENTITIES, queryParams.get(QP_ENTITIES));
           break;
         default:
-          log.info("Got unrecognized query parameter '{}'", k);
+          /*
+           * Pass remaining query parameters through into the request object so the
+           * per-service query builder can translate the ones it recognises (the
+           * standard SS12000 filters, e.g. organisation, group, person, dutyRole)
+           * into Mongo queries. Parameters that no service maps are simply ignored
+           * by the query builder. Repeated parameters (e.g. ?groupType=A&groupType=B)
+           * are stored as an array so they can drive `$in` filters.
+           */
+          List<String> values = queryParams.getAll(k);
+          queryOptions.getJsonObject(PT_REQUEST)
+            .put(k, values.size() > 1 ? new JsonArray(values) : queryParams.get(k));
           break;
       }
     });
@@ -91,14 +102,14 @@ public class RequestHelper {
   }
 
   public static <E extends DataType> void responseSingleResource(RoutingContext routingContext, List<E> dataTypeArray) {
-    if (dataTypeArray.size() == 0) {
+    if (dataTypeArray.isEmpty()) {
       response404Error(routingContext);
     } else {
       routingContext
         .response()
         .setStatusCode(200)
         .putHeader("Content-Type", "application/json")
-        .end(dataTypeArray.get(0).toJson().encode());
+        .end(dataTypeArray.getFirst().toJson().encode());
     }
   }
 

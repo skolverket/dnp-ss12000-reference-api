@@ -6,11 +6,15 @@ import io.vertx.core.streams.ReadStream;
 import io.vertx.ext.mongo.MongoClient;
 import lombok.extern.slf4j.Slf4j;
 import se.skolverket.service.provisioning.provisioningreferenceapi.common.helper.DatabaseServiceHelper;
+import se.skolverket.service.provisioning.provisioningreferenceapi.common.helper.DatabaseServiceHelper.FieldFilter;
 import se.skolverket.service.provisioning.provisioningreferenceapi.services.duties.database.DutiesDatabaseService;
 import se.skolverket.service.provisioning.provisioningreferenceapi.services.duties.model.Duty;
 
 import java.util.List;
+import java.util.Map;
 import java.util.stream.Collectors;
+
+import static se.skolverket.service.provisioning.provisioningreferenceapi.common.helper.DatabaseServiceHelper.FilterMatch.EQUALS;
 
 @Slf4j
 public class DutiesDatabaseServiceImpl implements DutiesDatabaseService {
@@ -18,6 +22,13 @@ public class DutiesDatabaseServiceImpl implements DutiesDatabaseService {
   private final MongoClient mongoClient;
 
   private static final String COLLECTION_NAME = "duties";
+
+  // Standard SS12000 /duties query parameters supported server-side.
+  private static final Map<String, FieldFilter> FILTERS = Map.of(
+    "person", new FieldFilter("person.id", EQUALS),
+    "organisation", new FieldFilter("dutyAt.id", EQUALS),
+    "dutyRole", new FieldFilter("dutyRole", EQUALS)
+  );
 
   public DutiesDatabaseServiceImpl(MongoClient mongoClient) {
     this.mongoClient = mongoClient;
@@ -47,7 +58,7 @@ public class DutiesDatabaseServiceImpl implements DutiesDatabaseService {
   @Override
   public Future<ReadStream<JsonObject>> findDutiesStream(JsonObject queryOptions) {
     try {
-      return DatabaseServiceHelper.findDataTypesStream(mongoClient, COLLECTION_NAME, queryOptions);
+      return DatabaseServiceHelper.findDataTypesStream(mongoClient, COLLECTION_NAME, queryOptions, FILTERS);
     } catch (Exception e) {
       log.error("Unexpected error.", e);
       return Future.failedFuture(e);

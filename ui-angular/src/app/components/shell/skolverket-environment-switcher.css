@@ -1,0 +1,32 @@
+:host {
+  display: contents;
+}
+
+/* Pinned to the bottom of the side menu (a flex column): a setting, kept apart from the
+   navigation above it. */
+.skolverket-environment-switcher {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin-top: auto;
+  color: var(--color-text-muted);
+}
+
+.skolverket-environment-switcher__icon {
+  flex-shrink: 0;
+  width: var(--icon-size-sm);
+  height: var(--icon-size-sm);
+}
+
+/* Small, like the nav links above it rather than like a form field. */
+.skolverket-environment-switcher button,
+.skolverket-environment-switcher__url {
+  padding: var(--space-1) var(--space-2);
+  font-size: var(--font-size-sm);
+}
+
+.skolverket-environment-switcher__error {
+  margin: 0;
+  font-size: var(--font-size-sm);
+  color: var(--color-error-text);
+}

@@ -1,0 +1,4 @@
+/* A box-less host: the Vue component had no element of its own (no <style> block either). */
+:host {
+  display: contents;
+}

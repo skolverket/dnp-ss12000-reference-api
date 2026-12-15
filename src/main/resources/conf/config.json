@@ -1,5 +1,5 @@
 {
-  "REF_API_MONGO_HOST": "localhost",
+  "REF_API_MONGO_HOST": "[::1]",
   "REF_API_MONGO_PORT": 27017,
   "AUTH_URI": "https://nutid-auth-test.sunet.se/transaction",
   "AUTH_CLIENT_KEY": "https://client.key",

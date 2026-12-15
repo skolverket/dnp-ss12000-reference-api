@@ -23,4 +23,6 @@ public interface PersonsDatabaseService {
   Future<ReadStream<JsonObject>> findPersonsStream(JsonObject queryOptions);
 
   Future<List<Person>> findPersonsByPersonIds(List<String> personIds);
+
+  Future<List<Person>> findPersonsByCivicNos(List<String> civicNos);
 }

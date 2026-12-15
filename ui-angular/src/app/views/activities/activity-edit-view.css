@@ -1,0 +1,15 @@
+.activity-edit__legacy-body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.activity-edit__legacy-body p {
+  margin: 0;
+}
+
+.activity-edit__row-meta {
+  display: grid;
+  grid-template-columns: 12rem 1fr;
+  gap: var(--space-4);
+}

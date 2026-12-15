@@ -1,0 +1,4 @@
+/* language-switcher.ts has no styles; the host only must not become a box of its own. */
+:host {
+  display: contents;
+}

@@ -1,0 +1,116 @@
+<!--
+  ── data-testid (D23 / UC-INF-74) ─────────────────────────────────────────────────
+  EVERY id here is `{instance}-…` (`sidebar-error-inbox-trigger` / `drawer-error-inbox-trigger`):
+  this component sits in AppSidebar, which AppShell renders twice. See `tid`.
+-->
+<div class="error-inbox" [class.error-inbox--quiet]="inbox.unseenCount() === 0">
+  <!--
+    Hidden entirely at zero. The count is TEXT next to a word that says what it counts, never
+    a bare coloured dot (REQ-UX-17); `aria-label` states the same in full and CONTAINS it.
+  -->
+  @if (inbox.unseenCount() > 0) {
+  <button
+    type="button"
+    class="error-inbox__trigger"
+    [attr.aria-label]="t('logs.inbox.badgeLabel', { count: inbox.unseenCount() })"
+    [attr.data-testid]="tid('error-inbox-trigger')"
+    (click)="setOpen(true)"
+  >
+    <svg [lucideIcon]="icons.CircleAlert" class="error-inbox__icon" aria-hidden="true"></svg>
+    <span class="error-inbox__count tabular-nums">{{ inbox.unseenCount() }}</span>
+    <span class="error-inbox__word">{{ t('logs.inbox.badge') }}</span>
+  </button>
+  }
+</div>
+
+<!--
+    The inbox lists what the POLL already holds: opening it costs no API request. The drawer's
+    chunk is fetched on the first open (@defer); the drawer renders its <dialog> only while open.
+    OUTSIDE the wrapper: Vue teleported it, and here a display:none `--quiet` wrapper (the
+    window emptied while open) would hide a still-modal dialog.
+  -->
+@defer (when open()) {
+<app-drawer
+  [open]="open()"
+  [title]="t('logs.inbox.title')"
+  [testid]="tid('error-inbox-drawer')"
+  (openChange)="setOpen($event)"
+>
+  <ng-template>
+    <!--
+        ⚠ The rows are the one id the prefix does not make singular: they repeat per entry,
+        and a log entry has no business key to suffix with. A test takes the n-th
+        `{instance}-error-inbox-row` and scopes `{instance}-error-inbox-record` inside it.
+      -->
+    @if (inboxRows().length) {
+    <ul class="error-inbox__list">
+      @for (row of inboxRows(); track row.key) {
+      <li class="error-inbox__row" [attr.data-testid]="tid('error-inbox-row')">
+        <span app-badge variant="error">{{ t('enums.severityLevel.Error') }}</span>
+        <span class="error-inbox__message" [attr.title]="row.entry.message">
+          {{ row.entry.message }}
+        </span>
+        <span class="error-inbox__meta">
+          <!--
+              Closing on navigation is not cosmetic: the drawer would otherwise stay open on
+              top of the record just opened, and following the link IS having read it. One
+              id across the two branches (a routable record is a link, an unroutable one text).
+            -->
+          @if (row.link) {
+          <a
+            [routerLink]="row.link"
+            routerLinkActive="router-link-active router-link-exact-active"
+            [routerLinkActiveOptions]="linkActive"
+            ariaCurrentWhenActive="page"
+            class="error-inbox__record"
+            [attr.data-testid]="tid('error-inbox-record')"
+            (click)="setOpen(false)"
+          >
+            {{ row.resource }}
+          </a>
+          } @else {
+          <span class="error-inbox__record-text" [attr.data-testid]="tid('error-inbox-record')">
+            {{ row.resource }}
+          </span>
+          }
+          <span class="error-inbox__time tabular-nums">{{ row.time }}</span>
+        </span>
+      </li>
+      }
+    </ul>
+    } @else {
+    <!-- Reachable only if the window empties while the panel is open. -->
+    <p class="error-inbox__empty" [attr.data-testid]="tid('error-inbox-empty')">
+      {{ t('logs.inbox.empty') }}
+    </p>
+    }
+
+    <!-- Degraded read: a quiet inline notice, never a toast (this read repeats on a timer). -->
+    @if (inbox.failed()) {
+    <p class="error-inbox__notice" role="status" [attr.data-testid]="tid('error-inbox-failed')">
+      {{ t('logs.inbox.failed') }}
+    </p>
+    }
+
+    <!-- The window's honest scope while older pages exist; a separate id from `failed`. -->
+    @if (inbox.truncated()) {
+    <p class="error-inbox__notice" role="status" [attr.data-testid]="tid('error-inbox-scan-scope')">
+      {{ t('logs.inbox.scanScope', { count: pollLimit }) }}
+    </p>
+    }
+
+    <!-- The unbounded view: Monitoring with NO ?tab= (the log tab is its default). -->
+    <a
+      class="error-inbox__view-all"
+      routerLink="/monitoring"
+      routerLinkActive="router-link-active router-link-exact-active"
+      [routerLinkActiveOptions]="linkActive"
+      ariaCurrentWhenActive="page"
+      [attr.data-testid]="tid('error-inbox-view-all')"
+      (click)="setOpen(false)"
+    >
+      {{ t('logs.inbox.viewAll') }}
+    </a>
+  </ng-template>
+</app-drawer>
+}

@@ -17,12 +17,93 @@ tags:
     name: Activities
   - description: Duties
     name: Duties
+  - description: Deleted Entities
+    name: DeletedEntities
+  - description: Webhooks for subscriptions.
+    name: Subscription
   - description: Logging.
     name: Logging
   - description: Statistics.
     name: Statistics
 paths:
   /organisations:
+    get:
+      parameters:
+        - description: "Filter by school unit code(s). SS12000 v2.1.0."
+          in: query
+          name: schoolUnitCode
+          schema:
+            type: array
+            items:
+              type: string
+        - description: "Only entities created on or before this timestamp are included. (RFC 3339\
+          \ format, e.g \"2015-12-12T10:30:00+01:00\").\n"
+          in: query
+          name: meta.created.before
+          schema:
+            format: date-time
+            type: string
+        - description: "Only entities created on or after this timestamp are included. (RFC 3339\
+          \ format, e.g \"2015-12-12T10:30:00+01:00\").\n"
+          in: query
+          name: meta.created.after
+          schema:
+            format: date-time
+            type: string
+        - description: "Only entities modified on or before this timestamp are included. (RFC 3339\
+          \ format, e.g \"2015-12-12T10:30:00+01:00\").\n"
+          in: query
+          name: meta.modified.before
+          schema:
+            format: date-time
+            type: string
+        - description: "Only entities modified on or after this timestamp are included. (RFC 3339\
+          \ format, e.g \"2015-12-12T10:30:00+01:00\").\n"
+          in: query
+          name: meta.modified.after
+          schema:
+            format: date-time
+            type: string
+        - description: "Number of entities that will be returned. If more pages are available, see 'pageToken'. \n"
+          in: query
+          name: limit
+          required: false
+          schema:
+            minimum: 1
+            type: integer
+        - description: "An opaque token provided by the server in a previous response. \n"
+          in: query
+          name: pageToken
+          schema:
+            type: string
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Organisations'
+          description: Request success.
+        "400":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Bad request.
+        "403":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Åtkomst nekad.
+        default:
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Okänt fel.
+      summary: Hämta en lista med organisations.
+      tags:
+        - Organisation
     post:
       requestBody:
         content:
@@ -80,7 +161,183 @@ paths:
       summary: Tar bort organisations.
       tags:
         - Organisation
+  /organisations/lookup:
+    post:
+      summary: Batch fetch organisations by ids (SS12000 v2.1.0).
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LookupRequest'
+      responses:
+        "200":
+          description: Request success.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Organisations'
+        "400":
+          description: Bad request.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        default:
+          description: Okänt fel.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      tags:
+        - Organisation
+  /organisations/{id}:
+    get:
+      summary: Hämta en organisation baserat på ID
+      parameters:
+        - name: id
+          in: path
+          required: true
+          description: UUID för organisationen
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: Request success.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Organisation'
+        "400":
+          description: Bad request.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        "403":
+          description: Åtkomst nekad.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        "404":
+          description: Organisationen hittades inte.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        default:
+          description: Okänt fel.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      tags:
+        - Organisation
   /persons:
+    get:
+      parameters:
+        - description: "SS12000 v2.1.0 `relationship.entity.type`. Only `enrolment` is implemented: filters on\
+          \ `person.enrolments[].enroledAt`. The other standard values (duty, placement.child, placement.owner,\
+          \ responsibleFor.enrolment, responsibleFor.placement, groupMembership) answer 400.\n"
+          in: query
+          name: relationship.entity.type
+          schema:
+            enum:
+              - enrolment
+            type: string
+        - description: "SS12000 v2.1.0 `relationship.organisation`: only persons related to this organisation\
+          \ element (a school unit). REQUIRES `relationship.entity.type=enrolment` - the standard reads an absent\
+          \ type as every relation kind, which this API cannot answer, so that request is a 400.\n"
+          in: query
+          name: relationship.organisation
+          schema:
+            format: uuid
+            type: string
+        - description: "Filter persons whose name contains this value (case-insensitive). SS12000 v2.1.0."
+          in: query
+          name: nameContains
+          schema:
+            type: string
+        - description: "Filter persons whose civic number (personnummer) contains this value. SS12000 v2.1.0."
+          in: query
+          name: civicNo
+          schema:
+            type: string
+        - description: "Filter persons with an eduPersonPrincipalName (EPPN) containing this value (case-insensitive). SS12000 v2.1.0."
+          in: query
+          name: eduPersonPrincipalName
+          schema:
+            type: string
+        - description: "Only entities created on or before this timestamp are included. (RFC 3339\
+          \ format, e.g \"2015-12-12T10:30:00+01:00\").\n"
+          in: query
+          name: meta.created.before
+          schema:
+            format: date-time
+            type: string
+        - description: "Only entities created on or after this timestamp are included. (RFC 3339\
+          \ format, e.g \"2015-12-12T10:30:00+01:00\").\n"
+          in: query
+          name: meta.created.after
+          schema:
+            format: date-time
+            type: string
+        - description: "Only entities modified on or before this timestamp are included. (RFC 3339\
+          \ format, e.g \"2015-12-12T10:30:00+01:00\").\n"
+          in: query
+          name: meta.modified.before
+          schema:
+            format: date-time
+            type: string
+        - description: "Only entities modified on or after this timestamp are included. (RFC 3339\
+          \ format, e.g \"2015-12-12T10:30:00+01:00\").\n"
+          in: query
+          name: meta.modified.after
+          schema:
+            format: date-time
+            type: string
+        - description: "Number of entities that will be returned. If more pages are available, see 'pageToken'. \n"
+          in: query
+          name: limit
+          required: false
+          schema:
+            minimum: 1
+            type: integer
+        - description: "An opaque token provided by the server in a previous response. \n"
+          in: query
+          name: pageToken
+          schema:
+            type: string
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PersonsList'
+          description: Request success.
+        "400":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Bad request.
+        "403":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Åtkomst nekad.
+        default:
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Okänt fel.
+      summary: Hämta en lista med personer.
+      tags:
+        - Person
     post:
       requestBody:
         content:
@@ -138,7 +395,173 @@ paths:
       summary: Hämta en lista med personer.
       tags:
         - Person
+  /persons/lookup:
+    post:
+      summary: Batch fetch persons by ids and/or civicNos (SS12000 v2.1.0).
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PersonLookupRequest'
+      responses:
+        "200":
+          description: Request success.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PersonsList'
+        "400":
+          description: Bad request.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        default:
+          description: Okänt fel.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      tags:
+        - Person
+  /persons/{id}:
+    get:
+      summary: Hämta en person baserat på ID
+      parameters:
+        - name: id
+          in: path
+          required: true
+          description: UUID för person
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: Request success.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Person'
+        "400":
+          description: Bad request.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        "403":
+          description: Åtkomst nekad.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        "404":
+          description: Person hittades inte.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        default:
+          description: Okänt fel.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      tags:
+        - Person
   /groups:
+    get:
+      parameters:
+        - description: "Filter by owning organisation id(s). SS12000 v2.1.0."
+          in: query
+          name: organisation
+          schema:
+            type: array
+            items:
+              type: string
+              format: uuid
+        - description: "Filter by group type(s). SS12000 v2.1.0."
+          in: query
+          name: groupType
+          schema:
+            type: array
+            items:
+              $ref: '#/components/schemas/GroupTypesEnum'
+        - description: "Filter by school type(s). SS12000 v2.1.0."
+          in: query
+          name: schoolTypes
+          schema:
+            type: array
+            items:
+              $ref: '#/components/schemas/SchoolTypesEnum'
+        - description: "Only entities created on or before this timestamp are included. (RFC 3339\
+          \ format, e.g \"2015-12-12T10:30:00+01:00\").\n"
+          in: query
+          name: meta.created.before
+          schema:
+            format: date-time
+            type: string
+        - description: "Only entities created on or after this timestamp are included. (RFC 3339\
+          \ format, e.g \"2015-12-12T10:30:00+01:00\").\n"
+          in: query
+          name: meta.created.after
+          schema:
+            format: date-time
+            type: string
+        - description: "Only entities modified on or before this timestamp are included. (RFC 3339\
+          \ format, e.g \"2015-12-12T10:30:00+01:00\").\n"
+          in: query
+          name: meta.modified.before
+          schema:
+            format: date-time
+            type: string
+        - description: "Only entities modified on or after this timestamp are included. (RFC 3339\
+          \ format, e.g \"2015-12-12T10:30:00+01:00\").\n"
+          in: query
+          name: meta.modified.after
+          schema:
+            format: date-time
+            type: string
+        - description: "Number of entities that will be returned. If more pages are available, see 'pageToken'. \n"
+          in: query
+          name: limit
+          required: false
+          schema:
+            minimum: 1
+            type: integer
+        - description: "An opaque token provided by the server in a previous response. \n"
+          in: query
+          name: pageToken
+          schema:
+            type: string
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GroupsList'
+          description: Request success.
+        "400":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Bad request.
+        "403":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Access denied.
+        default:
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Unknown error.
+      summary: Get a list of groups.
+      tags:
+        - Groups
     post:
       requestBody:
         content:
@@ -197,7 +620,169 @@ paths:
       summary: DELETE för groups.
       tags:
         - Groups
+  /groups/lookup:
+    post:
+      summary: Batch fetch groups by ids (SS12000 v2.1.0).
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LookupRequest'
+      responses:
+        "200":
+          description: Request success.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GroupsList'
+        "400":
+          description: Bad request.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        default:
+          description: Okänt fel.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      tags:
+        - Groups
+  /groups/{id}:
+    get:
+      summary: Hämta en group baserat på ID
+      parameters:
+        - name: id
+          in: path
+          required: true
+          description: UUID för group
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: Request success.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Group'
+        "400":
+          description: Bad request.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        "403":
+          description: Åtkomst nekad.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        "404":
+          description: Group hittades inte.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        default:
+          description: Okänt fel.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      tags:
+        - Groups
   /activities:
+    get:
+      parameters:
+        - description: "Filter activities linked to this group id. SS12000 v2.1.0."
+          in: query
+          name: group
+          schema:
+            type: string
+            format: uuid
+        - description: "Filter activities taught by this duty (teacher) id. SS12000 v2.1.0."
+          in: query
+          name: teacher
+          schema:
+            type: string
+            format: uuid
+        - description: "Filter by organisation id. SS12000 v2.1.0."
+          in: query
+          name: organisation
+          schema:
+            type: string
+            format: uuid
+        - description: "Only entities created on or before this timestamp are included. (RFC 3339\
+          \ format, e.g \"2015-12-12T10:30:00+01:00\").\n"
+          in: query
+          name: meta.created.before
+          schema:
+            format: date-time
+            type: string
+        - description: "Only entities created on or after this timestamp are included. (RFC 3339\
+          \ format, e.g \"2015-12-12T10:30:00+01:00\").\n"
+          in: query
+          name: meta.created.after
+          schema:
+            format: date-time
+            type: string
+        - description: "Only entities modified on or before this timestamp are included. (RFC 3339\
+          \ format, e.g \"2015-12-12T10:30:00+01:00\").\n"
+          in: query
+          name: meta.modified.before
+          schema:
+            format: date-time
+            type: string
+        - description: "Only entities modified on or after this timestamp are included. (RFC 3339\
+          \ format, e.g \"2015-12-12T10:30:00+01:00\").\n"
+          in: query
+          name: meta.modified.after
+          schema:
+            format: date-time
+            type: string
+        - description: "Number of entities that will be returned. If more pages are available, see 'pageToken'. \n"
+          in: query
+          name: limit
+          required: false
+          schema:
+            minimum: 1
+            type: integer
+        - description: "An opaque token provided by the server in a previous response. \n"
+          in: query
+          name: pageToken
+          schema:
+            type: string
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ActivitiesList'
+          description: Request success.
+        "400":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Bad request.
+        "403":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Access denied.
+        default:
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Unknown error.
+      summary: Get a list of activities.
+      tags:
+        - Activities
     post:
       requestBody:
         content:
@@ -256,7 +841,170 @@ paths:
       summary: DELETE för activiteis.
       tags:
         - Activities
+  /activities/lookup:
+    post:
+      summary: Batch fetch activities by ids (SS12000 v2.1.0).
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LookupRequest'
+      responses:
+        "200":
+          description: Request success.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ActivitiesList'
+        "400":
+          description: Bad request.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        default:
+          description: Okänt fel.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      tags:
+        - Activities
+  /activities/{id}:
+    get:
+      summary: Hämta en activity baserat på ID
+      parameters:
+        - name: id
+          in: path
+          required: true
+          description: UUID för activity
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: Request success.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Activity'
+        "400":
+          description: Bad request.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        "403":
+          description: Åtkomst nekad.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        "404":
+          description: Activity hittades inte.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        default:
+          description: Okänt fel.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      tags:
+        - Activities
   /duties:
+    get:
+      parameters:
+        - description: "Filter duties for this person id. SS12000 v2.1.0."
+          in: query
+          name: person
+          schema:
+            type: string
+            format: uuid
+        - description: "Filter duties at this organisation id (dutyAt). SS12000 v2.1.0."
+          in: query
+          name: organisation
+          schema:
+            type: string
+            format: uuid
+        - description: "Filter by duty role. SS12000 v2.1.0."
+          in: query
+          name: dutyRole
+          schema:
+            $ref: '#/components/schemas/DutyRoleEnum'
+        - description: "Only entities created on or before this timestamp are included. (RFC 3339\
+          \ format, e.g \"2015-12-12T10:30:00+01:00\").\n"
+          in: query
+          name: meta.created.before
+          schema:
+            format: date-time
+            type: string
+        - description: "Only entities created on or after this timestamp are included. (RFC 3339\
+          \ format, e.g \"2015-12-12T10:30:00+01:00\").\n"
+          in: query
+          name: meta.created.after
+          schema:
+            format: date-time
+            type: string
+        - description: "Only entities modified on or before this timestamp are included. (RFC 3339\
+          \ format, e.g \"2015-12-12T10:30:00+01:00\").\n"
+          in: query
+          name: meta.modified.before
+          schema:
+            format: date-time
+            type: string
+        - description: "Only entities modified on or after this timestamp are included. (RFC 3339\
+          \ format, e.g \"2015-12-12T10:30:00+01:00\").\n"
+          in: query
+          name: meta.modified.after
+          schema:
+            format: date-time
+            type: string
+        - description: "Number of entities that will be returned. If more pages are available, see 'pageToken'. \n"
+          in: query
+          name: limit
+          required: false
+          schema:
+            minimum: 1
+            type: integer
+        - description: "An opaque token provided by the server in a previous response. \n"
+          in: query
+          name: pageToken
+          schema:
+            type: string
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DutiesList'
+          description: Request succeeded.
+        "400":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: "Filter (ex `sortkey`, `meta.modified.after`, `meta.modified.before`,\
+            \ `meta.created.after`, `meta.created.before` etc.) kan inte kombineras\
+            \ med `pageToken`."
+        "403":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Åtkomst nekad.
+        default:
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Okänt fel.
+      summary: Hämta en lista med tjänstgöringar.
+      tags:
+        - Duties
     post:
       requestBody:
         content:
@@ -315,7 +1063,276 @@ paths:
       summary: DELETE för duties.
       tags:
         - Duties
+  /duties/lookup:
+    post:
+      summary: Batch fetch duties by ids (SS12000 v2.1.0).
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LookupRequest'
+      responses:
+        "200":
+          description: Request success.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DutiesList'
+        "400":
+          description: Bad request.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        default:
+          description: Okänt fel.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      tags:
+        - Duties
+  /duties/{id}:
+    get:
+      summary: Hämta en duty baserat på ID
+      parameters:
+        - name: id
+          in: path
+          required: true
+          description: UUID för duty
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: Request success.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Duty'
+        "400":
+          description: Bad request.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        "403":
+          description: Åtkomst nekad.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        "404":
+          description: Duty hittades inte.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        default:
+          description: Okänt fel.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      tags:
+        - Duties
+  /deletedEntities:
+    get:
+      parameters:
+        - description: "Only entities deleted on or after this timestamp are included. (RFC 3339\
+          \ format, e.g \"2015-12-12T10:30:00+01:00\").\n"
+          in: query
+          name: after
+          schema:
+            format: date-time
+            type: string
+        - description: A list of data types for which deleted entities are requested.
+          in: query
+          name: entities
+          schema:
+            items:
+              $ref: '#/components/schemas/EndPointsEnum'
+            type: array
+        - description: "Number of entities that will be returned. If more pages are available, see 'pageToken'. \n"
+          in: query
+          name: limit
+          required: false
+          schema:
+            minimum: 1
+            type: integer
+        - description: "An opaque token provided by the server in a previous response. \n"
+          in: query
+          name: pageToken
+          schema:
+            type: string
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DeletedEntities'
+          description: Anropet lyckades.
+        "400":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: "Filter (ex `sortkey`, `meta.modified.after`, `meta.modified.before`,\
+              \ `meta.created.after`, `meta.created.before` etc.) kan inte kombineras\
+              \ med `pageToken`."
+        "403":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Access denied.
+        default:
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Unknown error.
+      summary: Hämta en lista av entiteter som tagits bort av tjänsten.
+      tags:
+        - DeletedEntities
+  /subscriptions:
+    post:
+      callbacks:
+        subscriptionEvent:
+          '{$request.body#/target}':
+            post:
+              operationId: subscriptionEvent_Post
+              requestBody:
+                content:
+                  application/json:
+                    schema:
+                      $ref: '#/components/schemas/webhook_callback'
+                required: true
+              responses:
+                "200":
+                  description: Kod som returneras när anropet accepteras.
+              x-callback-request: true
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Subscription_post'
+        required: true
+      responses:
+        "201":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Subscription'
+          description: Prenumeration skapad.
+        "403":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Åtkomst nekad.
+        default:
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Okänt fel.
+      summary: Skapa en prenumeration
+      tags:
+        - Subscription
+  /subscriptions/{subscriptionId}:
+    patch:
+      summary: Uppdatera expire time på prenumerationen baserat på ID
+      parameters:
+        - description: Subscription ID
+          in: path
+          name: subscriptionId
+          required: true
+          schema:
+            format: uuid
+            type: string
+      tags:
+        - Subscription
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Subscription'
+          description: Prenumeration uppdaterad.
+        "403":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Åtkomst nekad.
+        "404":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Prenumerationen hittades inte.
+    delete:
+      parameters:
+        - description: Subscription ID
+          in: path
+          name: subscriptionId
+          required: true
+          schema:
+            format: uuid
+            type: string
+      responses:
+        "204":
+          description: Subscription deleted.
+        "403":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Åtkomst nekad.
+        default:
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Okänt fel.
+      summary: Ta bort en prenumeration
+      tags:
+        - Subscription
   /log:
+    post:
+      requestBody:
+        content:
+          application/json:
+            example:
+              message: courseCode "MAT101" kan inte mappas mot någon känd kurs.
+              messageType: ValueMapping
+              resourceType: Syllabus
+              resourceId: 5e10f18c-6d0d-450b-a4b8-fa99e1053f78
+              resourceUrl: https://service.example.se/ss12000/activities?organisation=1bf329c9-2f42-4c60-8e39-01cdbcc1704f&expand=syllabus
+              severityLevel: Warning
+            schema:
+              $ref: '#/components/schemas/LogEntry'
+        required: true
+      responses:
+        "201":
+          description: Log entry created.
+        "403":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Access denied.
+        default:
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Unknown error.
+      summary: Skapa en log entry.
+      tags:
+        - Logging
     get:
       parameters:
         - description: "Number of entities that will be returned. If more pages are available, see 'pageToken'. \n"
@@ -351,10 +1368,42 @@ paths:
           description: Access denied.
         default:
           description: Unknown error.
-      summary: Skapa en log entry.
+      summary: Hämta en lista med log entries.
       tags:
         - Logging
   /statistics:
+    post:
+      requestBody:
+        content:
+          application/json:
+            example:
+              resourceType: Activity
+              resourceUrl: https://service.example.se/ss12000/activities?organisation=1bf329c9-2f42-4c60-8e39-01cdbcc1704f
+              newCount: 0
+              updatedCount: 234
+              deletedCount: 0
+              timeOfOccurance: 2020-04-08T12:51:31.322Z
+            schema:
+              $ref: '#/components/schemas/StatisticsEntry'
+        required: true
+      responses:
+        "201":
+          description: Statistikpost skapad.
+        "403":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Åtkomst nekad.
+        default:
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Okänt fel.
+      summary: Logga statistik relaterat till överförda objekt
+      tags:
+        - Statistics
     get:
       parameters:
         - description: "Number of entities that will be returned. If more pages are available, see 'pageToken'. \n"
@@ -390,7 +1439,7 @@ paths:
           description: Access denied.
         default:
           description: Unknown error.
-      summary: Skapa en statistic entry
+      summary: Hämta en lista med statistik.
       tags:
         - Statistics
 components:
@@ -582,6 +1631,9 @@ components:
       properties:
         person:
           $ref: '#/components/schemas/ObjectReference'
+      required:
+        - person
+      title: GroupMembership
     Groups_delete:
       properties:
         groups:
@@ -589,7 +1641,7 @@ components:
             $ref: '#/components/schemas/ObjectReference'
           type: array
       required:
-        - persons
+        - groups
       type: object
     Activities:
       properties:
@@ -598,7 +1650,7 @@ components:
             $ref: '#/components/schemas/Activity'
           type: array
       required:
-        - data
+        - activities
       type: object
     Activity:
       properties:
@@ -649,7 +1701,7 @@ components:
             $ref: '#/components/schemas/ObjectReference'
           type: array
       required:
-        - persons
+        - activities
       type: object
     Duties:
       properties:
@@ -658,7 +1710,7 @@ components:
             $ref: '#/components/schemas/Duty'
           type: array
       required:
-        - data
+        - duties
       type: object
     Duty:
       description: Duty
@@ -688,7 +1740,7 @@ components:
             $ref: '#/components/schemas/ObjectReference'
           type: array
       required:
-        - persons
+        - duties
       type: object
     LogEntry:
       description: "Log entry, where errors will be submitted by Skolverket SS12000 client. \n"
@@ -852,6 +1904,214 @@ components:
       required:
         - id
       title: ObjectReference
+      type: object
+    Error:
+      properties:
+        code:
+          description: Error code
+          type: string
+        message:
+          description: Description of error
+          type: string
+      required:
+        - code
+        - message
+      type: object
+    LookupRequest:
+      description: |
+        Batch lookup request. Instead of fetching resources one at a time with a loop of
+        GET calls, send a list of ids to fetch them all in a single request. An absent or
+        empty ids list yields an empty result set.
+      properties:
+        ids:
+          type: array
+          items:
+            format: uuid
+            type: string
+      type: object
+    PersonLookupRequest:
+      description: |
+        Batch lookup of persons by ids and/or civicNos. Results from both are merged and
+        de-duplicated by person id.
+      properties:
+        ids:
+          type: array
+          items:
+            format: uuid
+            type: string
+        civicNos:
+          type: array
+          items:
+            type: string
+      type: object
+    PersonsList:
+      properties:
+        data:
+          items:
+            $ref: '#/components/schemas/Person'
+          type: array
+        pageToken:
+          description: |
+            Om värdet är null finns inget mer att hämta på det token som skickades in som query parameter.
+          nullable: true
+          type: string
+      required:
+        - data
+      type: object
+    GroupsList:
+      properties:
+        data:
+          items:
+            $ref: '#/components/schemas/Group'
+          type: array
+        pageToken:
+          description: |
+            Om värdet är null finns inget mer att hämta på det token som skickades in som query parameter.
+          nullable: true
+          type: string
+      required:
+        - data
+      type: object
+    ActivitiesList:
+      properties:
+        data:
+          items:
+            $ref: '#/components/schemas/Activity'
+          type: array
+        pageToken:
+          description: |
+            Om värdet är null finns inget mer att hämta på det token som skickades in som query parameter.
+          nullable: true
+          type: string
+      required:
+        - data
+      type: object
+    DutiesList:
+      properties:
+        data:
+          items:
+            $ref: '#/components/schemas/Duty'
+          type: array
+        pageToken:
+          description: |
+            Om värdet är null finns inget mer att hämta på det token som skickades in som query parameter.
+          nullable: true
+          type: string
+      required:
+        - data
+      type: object
+    Subscription:
+      allOf:
+        - $ref: '#/components/schemas/Subscription_post'
+      properties:
+        id:
+          format: uuid
+          type: string
+          example: 547050e7-efc9-48f8-9cab-4356a89ae418
+        expires:
+          format: date-time
+          type: string
+          example: 2024-06-09T16:20:03.141Z
+      required:
+        - id
+        - expires
+      type: object
+    Subscription_post:
+      properties:
+        name:
+          description: Ett beskrivande namn på webhook:en.
+          type: string
+          example: 'Webhook for ABC123'
+        target:
+          description: |
+            URL:en som webhook:en ska posta till.
+          type: string
+          example: 'https://localhost:8081/webhook/547050e7-efc9-48f8-9cab-4356a89ae418'
+        resourceTypes:
+          items:
+            $ref: '#/components/schemas/CreateSubscription_resourceTypes_inner'
+          type: array
+      required:
+        - resourceTypes
+        - target
+        - name
+      type: object
+    CreateSubscription_resourceTypes_inner:
+      example:
+        resource: Person
+      properties:
+        resource:
+          $ref: '#/components/schemas/EndPointsEnum'
+      type: object
+    webhook_callback:
+      properties:
+        modifiedEntites:
+          description: |
+            En lista med datatyper där det finns uppdaterad eller ny information att hämta på respektive ändpunkt.
+          items:
+            $ref: '#/components/schemas/EndPointsEnum'
+          type: array
+        deletedEntities:
+          description: |
+            True indikerar att det finns information om borttagna entiteter att hämta från ändpunkten `deletedEntitites`.
+          type: boolean
+      type: object
+    DeletedEntities:
+      example:
+        data:
+          groups:
+            - 046b6c7f-0b8a-43b9-b35d-6489e6daee91
+            - 046b6c7f-0b8a-43b9-b35d-6489e6daee91
+          activitites:
+            - 046b6c7f-0b8a-43b9-b35d-6489e6daee91
+            - 046b6c7f-0b8a-43b9-b35d-6489e6daee91
+          persons:
+            - 046b6c7f-0b8a-43b9-b35d-6489e6daee91
+            - 046b6c7f-0b8a-43b9-b35d-6489e6daee91
+          duties:
+            - 046b6c7f-0b8a-43b9-b35d-6489e6daee91
+            - 046b6c7f-0b8a-43b9-b35d-6489e6daee91
+          organisations:
+            - 046b6c7f-0b8a-43b9-b35d-6489e6daee91
+            - 046b6c7f-0b8a-43b9-b35d-6489e6daee91
+        pageToken: pageToken
+      properties:
+        data:
+          properties:
+            activitites:
+              items:
+                format: uuid
+                type: string
+              type: array
+            duties:
+              items:
+                format: uuid
+                type: string
+              type: array
+            groups:
+              items:
+                format: uuid
+                type: string
+              type: array
+            persons:
+              items:
+                format: uuid
+                type: string
+              type: array
+            organisations:
+              items:
+                format: uuid
+                type: string
+              type: array
+          type: object
+        pageToken:
+          description: |
+            Om värdet är null finns inget mer att hämta på det token som skickades in som query parameter.
+          nullable: true
+          type: string
+      required:
+        - data
+      title: deletedEntities
       type: object
     EndPointsEnum:
       enum:

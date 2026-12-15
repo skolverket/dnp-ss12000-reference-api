@@ -1,0 +1,76 @@
+/* Rules the two related-data panels share. Each panel lists this file before its own
+   stylesheet (`styleUrls`), so a rule in the panel file still wins. */
+
+/* A box-less host: the Vue root was the <details> itself. */
+:host {
+  display: contents;
+}
+
+/* Deliberately the Related-logs panel's metrics: on the organisation screen four
+   panels sit under each other and they must read as one stack. */
+.related-entities,
+.related-logs {
+  border-top: var(--border-width) solid var(--color-border);
+  padding-top: var(--space-6);
+  margin-bottom: var(--space-6);
+}
+
+/* The quiet section heading, matching the detail views' `__section-title`. */
+.related-entities__summary,
+.related-logs__summary {
+  margin-bottom: 0;
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-semibold);
+  color: var(--color-text-muted);
+  cursor: pointer;
+}
+
+.related-entities[open] .related-entities__summary,
+.related-logs[open] .related-logs__summary {
+  margin-bottom: var(--space-4);
+}
+
+.related-entities__skeleton,
+.related-logs__skeleton {
+  max-width: 60%;
+}
+
+.related-entities__list,
+.related-logs__list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* Everything in a row on one baseline, the same row shape as a roster row and as the
+   duty detail screen's reference chips. */
+.related-entities__row,
+.related-logs__row {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-3);
+  min-width: 0;
+  font-size: var(--font-size-sm);
+}
+
+.related-entities__link:hover,
+.related-logs__link:hover {
+  text-decoration: underline;
+}
+
+.related-entities__empty,
+.related-entities__notice,
+.related-logs__empty,
+.related-logs__notice {
+  margin: 0;
+  font-size: var(--font-size-sm);
+  color: var(--color-text-muted);
+}
+
+.related-entities__notice,
+.related-logs__notice {
+  margin-top: var(--space-3);
+}

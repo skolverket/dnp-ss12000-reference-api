@@ -1,0 +1,40 @@
+<!--
+  Site icon for the School Administration UI (UC-INF-53).
+
+  WHY THIS FILE EXISTS — it is only half a fix on its own. With no `<link rel="icon">`
+  in a page, browsers fall back to probing `/favicon.ico` at the SITE ROOT. Nothing
+  serves that path: `DataIngestGatewayVerticle` has already matched `/ui/*` above its
+  dispatch regex, so `/favicon.ico` falls through to the regex, resolves "favicon.ico"
+  as a SERVICE NAME, and fails — two ERROR lines per request. In one measured 96-minute
+  session that was 1962 ERROR lines, 100% of them favicon, with the real errors buried
+  underneath. The client side was always fine (a clean 404), so this is an observability
+  defect, not a user-facing one.
+
+  Crucially, dropping this file in `public/` alone changes NOTHING: `vite.config.ts` sets
+  `base: '/ui/'` and Maven copies `ui/dist` into the jar's `webroot/ingest`, so this is
+  served at `/ui/favicon.svg` — a path no browser ever guesses. The `<link rel="icon">`
+  in `ui/index.html` is what actually stops the root probe; this file is just what that
+  link points at. `tests/favicon.spec.ts` fails if either half goes missing.
+
+  THE COLOURS ARE HARDCODED, AND THAT IS NOT A TOKEN VIOLATION IN DISGUISE. The house
+  rule (src/styles/tokens.css) is that no component hard-codes a hex. This is not a
+  component: the browser fetches it as a standalone image, outside the document, where
+  `var(--color-brand-600)` has nothing to resolve against and would render black. So the
+  values below are COPIES, and this comment is the pointer that makes the duplication
+  findable:
+      #155bb0  copies  --color-brand-600     (src/styles/tokens.css)
+      #ffffff  copies  --color-text-inverse  (src/styles/tokens.css)
+  If the brand hue changes there, this file is the second place to change.
+
+  GEOMETRY ONLY, NO <text> — an SVG rendered as a favicon has no guaranteed font stack
+  (--font-family-ui is likewise unreachable here), so a lettermark would render
+  differently per browser or not at all. Three bars read as a record/roster and survive
+  being scaled to 16px. Deliberately a neutral mark, not a logo: this is an internal
+  reference UI and no real organisation's identity belongs in it.
+-->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" width="32" height="32">
+  <rect width="32" height="32" rx="6" fill="#155bb0" />
+  <rect x="8" y="9" width="16" height="3" rx="1.5" fill="#ffffff" />
+  <rect x="8" y="14.5" width="16" height="3" rx="1.5" fill="#ffffff" />
+  <rect x="8" y="20" width="10" height="3" rx="1.5" fill="#ffffff" />
+</svg>

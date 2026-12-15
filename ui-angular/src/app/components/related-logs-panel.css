@@ -1,0 +1,26 @@
+/* The message takes the slack and truncates; the timestamp keeps its width. */
+.related-logs__message {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--color-text);
+}
+
+.related-logs__time {
+  flex-shrink: 0;
+  font-size: var(--font-size-xs);
+  color: var(--color-text-muted);
+}
+
+/* The escape hatch to the full log. Same link treatment as the detail views' chips,
+   and a block so it always sits on its own line under the panel's content. */
+.related-logs__link {
+  display: inline-block;
+  margin-top: var(--space-3);
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-semibold);
+  color: var(--color-link);
+  text-decoration: none;
+}

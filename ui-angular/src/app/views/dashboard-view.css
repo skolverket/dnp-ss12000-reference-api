@@ -1,0 +1,217 @@
+:host {
+  display: block;
+}
+
+.dashboard {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-6);
+  padding: var(--space-8);
+}
+
+.dashboard__header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-6);
+}
+
+.dashboard__heading {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  max-width: 70ch;
+}
+
+/* The header's trailing controls: the quiet UC-X-03 link and the one primary. A row so
+   they share a baseline; `flex-start` keeps them on the title's line rather than
+   stretching to the scope paragraphs' height. */
+.dashboard__header-actions {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-4);
+  flex-shrink: 0;
+}
+
+/* A link, so it takes the link colour and no button chrome — quiet on purpose
+   (REQ-UX-18: it is not one of this screen's actions). Padded to the primary's own
+   vertical rhythm so the two sit on one line. */
+.dashboard__utility-link {
+  padding-top: var(--space-2);
+  font-size: var(--font-size-sm);
+  color: var(--color-link);
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.dashboard__utility-link:hover {
+  text-decoration: underline;
+}
+
+.dashboard__title {
+  margin: 0;
+  font-size: var(--font-size-xl);
+  font-weight: var(--font-weight-semibold);
+  line-height: var(--line-height-tight);
+  color: var(--color-text);
+}
+
+/* The one quiet-prose treatment, shared by the scope sentence, every population rule and
+   every caveat — they are all the same kind of statement and must not compete. */
+.dashboard__scope,
+.dashboard__snapshot,
+.dashboard__notice,
+.dashboard__empty {
+  margin: 0;
+  max-width: 80ch;
+  font-size: var(--font-size-sm);
+  color: var(--color-text-muted);
+}
+
+.dashboard__snapshot {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+  align-items: baseline;
+}
+
+/* Staleness is a claim about the data, so it gets the warning token — with words, never
+   colour alone (REQ-UX-17): the sentence says what changed and what to do. */
+.dashboard__stale {
+  color: var(--color-warning-text);
+}
+
+.dashboard__failed {
+  margin: 0;
+  font-size: var(--font-size-sm);
+  color: var(--color-error-text);
+}
+
+.dashboard__issues,
+.dashboard__counts {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.dashboard__section-title {
+  margin: 0;
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-semibold);
+  color: var(--color-text-muted);
+}
+
+.dashboard__clear {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.dashboard__clear-message {
+  margin: 0;
+  font-size: var(--font-size-md);
+  font-weight: var(--font-weight-semibold);
+  color: var(--color-text);
+}
+
+/* Hairline-ruled sections, the same stack metrics as the relation panels (REQ-UX-16). */
+.dashboard__flag {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  border-top: var(--border-width) solid var(--color-border);
+  padding-top: var(--space-4);
+}
+
+.dashboard__flag-title {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  margin: 0;
+  font-size: var(--font-size-md);
+  font-weight: var(--font-weight-semibold);
+  color: var(--color-text);
+}
+
+.dashboard__flag-count {
+  flex-shrink: 0;
+}
+
+.dashboard__rows {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.dashboard__row {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-3);
+  min-width: 0;
+  font-size: var(--font-size-sm);
+}
+
+.dashboard__link {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--color-link);
+  font-weight: var(--font-weight-semibold);
+  text-decoration: none;
+}
+
+.dashboard__link:hover {
+  text-decoration: underline;
+}
+
+.dashboard__row-meta {
+  flex-shrink: 0;
+  font-size: var(--font-size-xs);
+  color: var(--color-text-muted);
+}
+
+/* Quiet tiles: hairline-boxed figures, no elevation and no brand colour — §6.5 keeps the
+   counts secondary to the list above. */
+.dashboard__tiles {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+  margin: 0;
+}
+
+.dashboard__tile {
+  flex: 1 1 auto;
+  min-width: 14ch;
+  border: var(--border-width) solid var(--color-border);
+  border-radius: var(--radius-md);
+  padding: var(--space-3) var(--space-4);
+  background-color: var(--color-surface-muted);
+}
+
+.dashboard__tile-label {
+  font-size: var(--font-size-xs);
+  color: var(--color-text-muted);
+}
+
+.dashboard__tile-value {
+  margin: 0;
+  font-size: var(--font-size-lg);
+  font-weight: var(--font-weight-semibold);
+  color: var(--color-text);
+}
+
+.dashboard__skeleton {
+  max-width: 60%;
+}
+
+/* 768px mirrors --breakpoint-tablet in tokens.css (CSS @media cannot use var()) — the same
+   literal, for the same reason, as app-shell.ts's own breakpoint. */
+@media (max-width: 768px) {
+  .dashboard__header {
+    flex-direction: column;
+  }
+}

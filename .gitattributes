@@ -1,1 +1,29 @@
-* text=auto
+# Line-ending policy.
+#
+# WHY THIS FILE EXISTS. Without it, `core.autocrlf=true` (set on the Windows dev
+# machines here) checks every text file out with CRLF, while `ui-angular/.prettierrc.json`
+# leaves `endOfLine` at its default of "lf". The two disagree, so
+# `prettier --check .` fails on EVERY file it inspects — 182 of them — and
+# `npm run lint` therefore exits 1 no matter what anyone changed. The failures are
+# line endings alone: `prettier --check . --end-of-line auto` exits 0 across the
+# whole repo, which is the one-command proof that no file has a real formatting
+# problem.
+#
+# The fix is to make the working tree agree with the tool rather than to configure
+# the tool per machine: `eol=lf` checks text files out with LF on every platform,
+# overriding autocrlf, so the lint gate behaves identically for a developer here and
+# for the maven build (frontend-maven-plugin runs the same lint in CI, on Linux,
+# where files are LF and the gate passed all along).
+#
+# `text=auto` still lets git detect binary content, so `eol=lf` only ever applies to
+# files git considers text. The explicit binary lines below are belt-and-braces for
+# formats where a corrupting newline conversion would be silent rather than loud.
+* text=auto eol=lf
+
+# Binaries — never touch these bytes.
+*.png binary
+*.p12 binary
+*.jar binary
+*.woff binary
+*.woff2 binary
+*.ico binary

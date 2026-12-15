@@ -1,0 +1,82 @@
+/* Global base styles — token-driven only (REQ-UX-14/16). */
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+}
+
+body {
+  font-family: var(--font-family-ui);
+  font-size: var(--font-size-md);
+  font-weight: var(--font-weight-regular);
+  line-height: var(--line-height-normal);
+  color: var(--color-text);
+  background-color: var(--color-surface);
+}
+
+a {
+  color: var(--color-link);
+}
+
+/* Visible focus ring on every interactive element (REQ-UX-07). */
+:focus-visible {
+  outline: var(--focus-ring-width) solid var(--color-focus-ring);
+  outline-offset: var(--focus-ring-offset);
+}
+
+/*
+ * The canonical list-screen filters row (REQ-UX-22): the filter fields on one
+ * wrapping line, with the "Rensa filter" action at the end. It lives here, next
+ * to the .tabular-nums utility in styles/tokens.css, because six list views
+ * (activities, duties, groups, logs, organisations, persons) each carried a
+ * byte-identical scoped copy of it — and the alignment below is only correct if
+ * every one of them agrees on it.
+ *
+ * WHY top alignment and not `flex-end`, which is what all six used to say: a
+ * `.form-field` is a COLUMN box (components/kit/FormField.vue) whose height
+ * depends on whether it currently has helper or error text — both are optional
+ * children, so sibling fields on the same row are routinely different heights.
+ * Aligning their BOTTOM edges therefore lifted every field that has a helper by
+ * the height of that helper line, moving its label AND its control together, so
+ * neither labels nor controls lined up with their peers. Aligning the TOP edges
+ * lines up both at once, because every field begins with the same label line box
+ * whatever comes after the control.
+ */
+.filter-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: var(--space-4);
+}
+
+/*
+ * The trailing filter action. Top-aligning the row would leave it on the LABEL
+ * line, so it is offset down by exactly one FormField label block: the label's
+ * line box (`--font-size-sm` at the `--line-height-normal` it inherits from
+ * body) plus the gap FormField puts between its own children (`--space-1`).
+ * Every term is read off components/kit/FormField.vue rather than measured, so
+ * the offset tracks the kit if those tokens move. It assumes the single-line
+ * label that every filter label is; a label long enough to wrap would push its
+ * own control down too, which no `align-items` value can compensate for.
+ *
+ * This survives wrapping: the offset is relative to whichever flex line the
+ * wrapper lands on, so it stays on the controls' line there as well.
+ *
+ * `min-height` is carried over verbatim from the six scoped copies. Under the
+ * global `box-sizing: border-box` above it is inert whenever the button is
+ * present (padding + button exceed it) and reserves the same height as before
+ * when `hasActiveFilter` hides the button.
+ */
+.filter-row__actions {
+  display: flex;
+  align-items: center;
+  min-height: var(--space-8);
+  padding-top: calc(var(--font-size-sm) * var(--line-height-normal) + var(--space-1));
+}

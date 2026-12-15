@@ -4,6 +4,7 @@ import com.mongodb.MongoWriteException;
 import com.mongodb.WriteError;
 import io.vertx.core.Future;
 
+import io.vertx.core.json.JsonArray;
 import io.vertx.core.json.JsonObject;
 import io.vertx.core.streams.ReadStream;
 import io.vertx.ext.mongo.BulkOperation;
@@ -17,7 +18,9 @@ import java.time.Instant;
 import java.util.ArrayList;
 import java.util.LinkedList;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
+import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 
 import static se.skolverket.service.provisioning.provisioningreferenceapi.common.helper.Constants.*;
@@ -142,7 +145,7 @@ public class DatabaseServiceHelper {
           final List<String> deleteIds = jsonObjects.stream().map(o -> o.getString(BSON_ID)).collect(Collectors.toList());
           JsonObject deleteQuery = new JsonObject().put(BSON_ID, new JsonObject().put(DB_MATCHES_ANY, deleteIds));
           return mongoClient.removeDocuments(collection, deleteQuery)
-            .compose(r -> Future.succeededFuture(deleteIds));
+            .compose(_ -> Future.succeededFuture(deleteIds));
         })
         .recover(DatabaseServiceHelper::errorHandler);
     } catch (Exception e) {
@@ -209,18 +212,21 @@ public class DatabaseServiceHelper {
   }
 
   public static Future<List<JsonObject>> findDataTypes(MongoClient mongoClient, final String collection, final JsonObject queryOptions) {
+    return findDataTypes(mongoClient, collection, queryOptions, Map.of());
+  }
+
+  /**
+   * Find data types applying pagination, meta date-range filters and the supplied
+   * {@code filterSpec} of standard SS12000 query parameters. The filter spec maps a
+   * query-parameter name to the Mongo field path and match type to apply, allowing
+   * server-side filtering (e.g. {@code /duties?person=}, {@code /activities?group=})
+   * instead of fetching whole collections and filtering in the client.
+   */
+  public static Future<List<JsonObject>> findDataTypes(MongoClient mongoClient, final String collection,
+                                                       final JsonObject queryOptions, final Map<String, FieldFilter> filterSpec) {
     try {
       JsonObject cursorOptions = queryOptions.getJsonObject(PT_CURSOR);
-
-      //Pagination - range query
-      JsonObject query = cursorOptions.containsKey(PT_INDEX) ?
-        new JsonObject().put(BSON_ID, new JsonObject().put(DB_LESS_THAN, cursorOptions.getString(PT_INDEX))) : new JsonObject();
-
-      JsonObject reqOptions = queryOptions.getJsonObject(PT_REQUEST);
-      //Meta.created.*
-      addMetaDateRangesToQuery(reqOptions, query, META_CREATED, QP_META_CREATED_BEFORE, QP_META_CREATED_AFTER);
-      //Meta.modified.*
-      addMetaDateRangesToQuery(reqOptions, query, META_MODIFIED, QP_META_MODIFIED_BEFORE, QP_META_MODIFIED_AFTER);
+      JsonObject query = buildBaseQuery(queryOptions, filterSpec);
 
       //limit - default is (-1)
       int limit = cursorOptions.getInteger(QP_LIMIT);
@@ -236,18 +242,14 @@ public class DatabaseServiceHelper {
   }
 
   public static Future<ReadStream<JsonObject>> findDataTypesStream(MongoClient mongoClient, final String collection, final JsonObject queryOptions) {
+    return findDataTypesStream(mongoClient, collection, queryOptions, Map.of());
+  }
+
+  public static Future<ReadStream<JsonObject>> findDataTypesStream(MongoClient mongoClient, final String collection,
+                                                                   final JsonObject queryOptions, final Map<String, FieldFilter> filterSpec) {
     try {
       JsonObject cursorOptions = queryOptions.getJsonObject(PT_CURSOR);
-
-      //Pagination - range query
-      JsonObject query = cursorOptions.containsKey(PT_INDEX) ?
-        new JsonObject().put(BSON_ID, new JsonObject().put(DB_LESS_THAN, cursorOptions.getString(PT_INDEX))) : new JsonObject();
-
-      JsonObject reqOptions = queryOptions.getJsonObject(PT_REQUEST);
-      //Meta.created.*
-      addMetaDateRangesToQuery(reqOptions, query, META_CREATED, QP_META_CREATED_BEFORE, QP_META_CREATED_AFTER);
-      //Meta.modified.*
-      addMetaDateRangesToQuery(reqOptions, query, META_MODIFIED, QP_META_MODIFIED_BEFORE, QP_META_MODIFIED_AFTER);
+      JsonObject query = buildBaseQuery(queryOptions, filterSpec);
 
       //limit - default is (-1)
       int limit = cursorOptions.getInteger(QP_LIMIT);
@@ -261,6 +263,109 @@ public class DatabaseServiceHelper {
       log.error("Unexpected DB error.", e);
       return Future.failedFuture(e);
     }
+  }
+
+  /**
+   * Builds the Mongo query shared by the list and stream finders: pagination range
+   * (on {@code _id}), meta date-range filters and the standard field filters.
+   */
+  private static JsonObject buildBaseQuery(JsonObject queryOptions, Map<String, FieldFilter> filterSpec) {
+    JsonObject cursorOptions = queryOptions.getJsonObject(PT_CURSOR);
+
+    //Pagination - range query
+    JsonObject query = cursorOptions.containsKey(PT_INDEX) ?
+      new JsonObject().put(BSON_ID, new JsonObject().put(DB_LESS_THAN, cursorOptions.getString(PT_INDEX))) : new JsonObject();
+
+    JsonObject reqOptions = queryOptions.getJsonObject(PT_REQUEST);
+    //Meta.created.*
+    addMetaDateRangesToQuery(reqOptions, query, META_CREATED, QP_META_CREATED_BEFORE, QP_META_CREATED_AFTER);
+    //Meta.modified.*
+    addMetaDateRangesToQuery(reqOptions, query, META_MODIFIED, QP_META_MODIFIED_BEFORE, QP_META_MODIFIED_AFTER);
+    //Standard SS12000 field filters (organisation, group, person, dutyRole, ...)
+    applyFilters(reqOptions, query, filterSpec);
+
+    return query;
+  }
+
+  /**
+   * How a query parameter value is matched against a Mongo field.
+   * <ul>
+   *   <li>{@code EQUALS} - exact match. For an array field (e.g. {@code groups.id})
+   *   Mongo matches documents where any element equals the value.</li>
+   *   <li>{@code IN} - matches any of the supplied values ({@code $in}); accepts a
+   *   repeated parameter, a comma-separated value, or a single value.</li>
+   *   <li>{@code REGEX_CONTAINS} - case-insensitive substring match. With multiple
+   *   field paths the match is an {@code $or} across them.</li>
+   * </ul>
+   */
+  public enum FilterMatch {EQUALS, IN, REGEX_CONTAINS}
+
+  /**
+   * Maps a standard SS12000 query parameter to the Mongo field path(s) and the match
+   * type used to build the filter.
+   */
+  public record FieldFilter(List<String> bsonPaths, FilterMatch match) {
+    public FieldFilter(String bsonPath, FilterMatch match) {
+      this(List.of(bsonPath), match);
+    }
+  }
+
+  /**
+   * Translates the recognised standard filters present in {@code reqOptions} into Mongo
+   * query fragments. Parameters not present in {@code filterSpec} are ignored, so callers
+   * cannot introduce non-standard query arguments through this path.
+   */
+  public static void applyFilters(JsonObject reqOptions, JsonObject query, Map<String, FieldFilter> filterSpec) {
+    if (reqOptions == null || filterSpec == null) return;
+    filterSpec.forEach((param, filter) -> {
+      Object raw = reqOptions.getValue(param);
+      if (raw == null) return;
+      switch (filter.match()) {
+        case EQUALS -> {
+          String value = firstValue(raw);
+          if (value != null) query.put(filter.bsonPaths().getFirst(), value);
+        }
+        case IN -> {
+          JsonArray values = toValueArray(raw);
+          if (!values.isEmpty()) query.put(filter.bsonPaths().getFirst(), new JsonObject().put(DB_MATCHES_ANY, values));
+        }
+        case REGEX_CONTAINS -> {
+          String pattern = firstValue(raw);
+          if (pattern == null || pattern.isEmpty()) return;
+          if (filter.bsonPaths().size() == 1) {
+            query.put(filter.bsonPaths().getFirst(), regexContains(pattern));
+          } else {
+            JsonArray or = new JsonArray();
+            filter.bsonPaths().forEach(path -> or.add(new JsonObject().put(path, regexContains(pattern))));
+            query.put(DB_OR, or);
+          }
+        }
+      }
+    });
+  }
+
+  private static String firstValue(Object raw) {
+    if (raw instanceof JsonArray arr) {
+      return arr.isEmpty() ? null : String.valueOf(arr.getValue(0));
+    }
+    return String.valueOf(raw);
+  }
+
+  private static JsonArray toValueArray(Object raw) {
+    if (raw instanceof JsonArray arr) return arr;
+    String value = String.valueOf(raw);
+    JsonArray result = new JsonArray();
+    // A single parameter may carry several comma-separated values.
+    for (String part : value.split(",")) {
+      String trimmed = part.trim();
+      if (!trimmed.isEmpty()) result.add(trimmed);
+    }
+    return result;
+  }
+
+  // Literal (quoted) case-insensitive "contains" match - avoids regex injection from user input.
+  private static JsonObject regexContains(String value) {
+    return new JsonObject().put(DB_REGEX, Pattern.quote(value)).put(DB_OPTIONS, "i");
   }
 
   private static JsonObject addMetaDateRangesToQuery(JsonObject reqQueryOptions, JsonObject query, String metaType,

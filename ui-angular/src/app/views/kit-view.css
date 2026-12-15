@@ -1,0 +1,71 @@
+:host {
+  display: block;
+}
+
+.kit {
+  max-width: var(--size-dialog);
+  min-width: min(100%, calc(var(--size-dialog) * 2));
+  margin: 0 auto;
+  padding: var(--space-8);
+}
+
+.kit__title {
+  margin: 0 0 var(--space-8);
+  font-size: var(--font-size-xl);
+  font-weight: var(--font-weight-semibold);
+  line-height: var(--line-height-tight);
+}
+
+.kit__section {
+  margin-bottom: var(--space-12);
+}
+
+.kit__heading {
+  margin: 0 0 var(--space-4);
+  padding-bottom: var(--space-2);
+  border-bottom: var(--border-width) solid var(--color-border);
+  font-size: var(--font-size-lg);
+  font-weight: var(--font-weight-semibold);
+}
+
+.kit__row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+  margin-bottom: var(--space-4);
+}
+
+.kit__form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  max-width: 60ch;
+}
+
+.kit__note {
+  font-size: var(--font-size-sm);
+  color: var(--color-text-muted);
+}
+
+/* Checkbox is control-only, so the demo owns the box/label pairing. */
+.kit__check {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  font-size: var(--font-size-sm);
+}
+
+.kit__check-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin: var(--space-3) 0 0;
+  padding-left: var(--space-6);
+  list-style: none;
+}
+
+.kit__action-icon {
+  width: var(--icon-size-sm);
+  height: var(--icon-size-sm);
+}

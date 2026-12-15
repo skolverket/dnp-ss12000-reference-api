@@ -1,0 +1,107 @@
+<div class="statistics">
+  <!-- No action in the header: REQ-UX-18 allows one filled button per screen and
+       read-only statistics need none. -->
+  <header class="statistics__header">
+    <h1 class="statistics__title">{{ t('statistics.title') }}</h1>
+  </header>
+
+  <!-- Nothing has been reported yet. No action slot — there is nothing to create. -->
+  @if (isEmpty()) {
+  <app-empty-state
+    [message]="t('statistics.empty')"
+    [description]="t('statistics.emptyDescription')"
+  >
+    <svg app-empty-state-icon [lucideIcon]="icons.BarChart3"></svg>
+  </app-empty-state>
+  } @else {
+  <!-- A named region, so the chart is reachable as a landmark. -->
+  @if (showChart()) {
+  <section
+    class="statistics__chart"
+    aria-labelledby="statistics-chart-title"
+    data-testid="statistics-chart"
+  >
+    <h2 id="statistics-chart-title" class="statistics__chart-title">
+      {{ t('statistics.chart.title') }}
+    </h2>
+    <p class="statistics__chart-caption">{{ chartWindow() }}</p>
+    <!-- Entries with no timestamp ARE in the bars but not in the span above. -->
+    @if (list.untimedCount() > 0) {
+    <p class="statistics__chart-caption">
+      {{ t('statistics.chart.untimed', { count: list.untimedCount() }) }}
+    </p>
+    }
+    <!-- The chart totals only what has been loaded; gone once the cursor is exhausted. -->
+    @if (list.hasMore()) {
+    <p class="statistics__chart-caption" role="status">{{ t('statistics.chartScope') }}</p>
+    }
+
+    <ul class="statistics__groups">
+      <!-- Named for the resourceType it groups (language-independent, one per value). -->
+      @for (group of list.chartGroups(); track group.resourceType) {
+      <li class="statistics__group" [attr.data-testid]="'chart-group-' + group.resourceType">
+        <h3 class="statistics__group-label">{{ group.label }}</h3>
+        <ul class="statistics__bars">
+          @for (bar of group.bars; track bar.key) {
+          <li class="statistics__bar">
+            <span class="statistics__bar-label">{{ t('statistics.chart.kind.' + bar.key) }}</span>
+            <!-- Decoration only: the magnitude is printed as text in the sibling below. -->
+            <span class="statistics__bar-track" aria-hidden="true">
+              <span class="statistics__bar-fill" [style.width]="barWidth(bar.value)"></span>
+            </span>
+            <!-- The id is on the NUMBER, reached THROUGH `chart-group-<type>`. -->
+            <span class="statistics__bar-value tabular-nums" [attr.data-testid]="barTestid(bar.key)"
+              >{{ bar.value }}</span
+            >
+          </li>
+          }
+        </ul>
+      </li>
+      }
+    </ul>
+  </section>
+  }
+
+  <!-- UC-INF-29: the load failed, so we hold nothing. The chart needs no guard:
+       `showChart` already requires loaded rows. -->
+  @if (list.failed()) {
+  <app-list-load-error (retry)="list.load()" />
+  } @else {
+  <table
+    app-data-table
+    [columns]="columns()"
+    [rows]="list.visibleRows()"
+    [rowKey]="rowKey"
+    [loading]="list.loading()"
+    [sort]="list.sort()"
+    [emptyMessage]="t('statistics.empty')"
+    testidEntity="statistics"
+    testidAnonymousRows
+    (sortChange)="onSort($event)"
+  ></table>
+
+  <footer class="statistics__footer">
+    <div class="statistics__status">
+      <span class="statistics__count tabular-nums">
+        {{ t('statistics.loadedCount', { count: list.totalLoaded() }) }}
+      </span>
+      <!-- Scope of the client-side sort (UC-INF-09 / D1); gone once the cursor is exhausted. -->
+      @if (list.hasMore()) {
+      <span class="statistics__sort-scope">{{ t('statistics.sortScope') }}</span>
+      }
+    </div>
+    <!-- A failed "Hämta fler" leaves the loaded rows and this button untouched: this IS the retry. -->
+    @if (list.hasMore()) {
+    <button
+      app-button
+      variant="secondary"
+      [loading]="list.loadingMore()"
+      data-testid="load-more"
+      (click)="list.loadMore()"
+    >
+      {{ t('statistics.loadMore') }}
+    </button>
+    }
+  </footer>
+  } }
+</div>

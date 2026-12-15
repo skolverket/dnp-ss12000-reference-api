@@ -1,0 +1,11 @@
+<!-- `role="status"` (polite), NOT `alert`: `presentError` already toasted once, and this is
+     what REMAINS after that toast dismisses. -->
+<div class="list-load-error" role="status">
+  <svg [lucideIcon]="icons.CircleAlert" class="list-load-error__icon" aria-hidden="true"></svg>
+  <div class="list-load-error__text">
+    <p class="list-load-error__message">{{ t('lists.loadFailed') }}</p>
+    <!-- That this is NOT an empty list; says nothing about the cause (that was in the toast). -->
+    <p class="list-load-error__description">{{ t('lists.loadFailedDescription') }}</p>
+  </div>
+  <button app-button variant="secondary" (click)="retry.emit()">{{ t('lists.retry') }}</button>
+</div>

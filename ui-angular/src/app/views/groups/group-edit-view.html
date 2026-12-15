@@ -1,0 +1,167 @@
+<div class="group-edit">
+  <!-- Loading: content-shaped skeleton (REQ-UX-20). -->
+  @if (loading()) {
+  <div class="group-edit__skeleton">
+    <app-skeleton class="group-edit__skeleton-title" />
+    <app-skeleton />
+    <app-skeleton />
+  </div>
+  } @else if (failed() || !loaded()) {
+  <!-- Error / not-found fallback with a back link (never stranded, REQ-UX-10). -->
+  <app-empty-state [message]="t('groups.detail.notFound')">
+    <button app-button app-empty-state-action variant="secondary" (click)="goBack()">
+      {{ t('groups.detail.back') }}
+    </button>
+  </app-empty-state>
+  } @else if (loaded(); as group) {
+  <header class="group-edit__header">
+    <h1 class="group-edit__title">{{ t('groups.editForm.title') }}</h1>
+  </header>
+
+  <!-- Enter-to-submit via the native form submit handler (REQ-UX-07/21). Same `group-form`
+       and same field ids as the create view (D23 / UC-INF-74 phase 2a). -->
+  <form class="group-edit__form" novalidate data-testid="group-form" (submit)="onSubmit($event)">
+    <!-- UC-INF-31 — the record arrived incomplete, and says so. FORM-LEVEL and FIRST: it is
+         the premise the school-type error below is a symptom of. WARNING tokens, `role=status`
+         (nothing failed, the user did nothing wrong, REQ-UX-17), and no control of its own
+         (REQ-UX-15/18). `incomplete-record-notice` names what it MEANS, distinct from
+         `school-type-error`. -->
+    @if (schoolTypeMissingAtLoad()) {
+    <p class="group-edit__legacy-notice" role="status" data-testid="incomplete-record-notice">
+      <svg
+        [lucideIcon]="icons.TriangleAlert"
+        class="group-edit__legacy-icon"
+        aria-hidden="true"
+      ></svg>
+      <span>{{ t('groups.editForm.legacyIncomplete') }}</span>
+    </p>
+    }
+
+    <app-form-field
+      [label]="t('groups.editForm.displayName')"
+      required
+      testid="display-name"
+      [error]="shownError('displayName', displayNameError())"
+    >
+      <input
+        app-text-input
+        [(value)]="displayName"
+        [placeholder]="t('groups.editForm.displayNamePlaceholder')"
+        (blur)="touch('displayName')"
+      />
+    </app-form-field>
+
+    <app-form-field
+      [label]="t('groups.editForm.groupType')"
+      required
+      testid="group-type"
+      [error]="shownError('groupType', groupTypeError())"
+    >
+      <button
+        app-select
+        [value]="groupType()"
+        [options]="groupTypeOptions()"
+        [placeholder]="t('groups.editForm.groupTypePlaceholder')"
+        (valueChange)="setGroupType($event)"
+      ></button>
+    </app-form-field>
+
+    <!-- organisation: the canonical searchable ReferencePicker (UC-X-01, REQ-VAL-03), seeded
+         with the loaded reference's displayName so it shows a name rather than the UUID.
+         Before the school type, as on the create form. -->
+    <app-form-field
+      [label]="t('groups.editForm.organisation')"
+      required
+      testid="school-unit"
+      [error]="shownError('organisation', organisationError())"
+    >
+      <app-reference-picker
+        [value]="organisationId()"
+        [source]="orgSource"
+        [selectedLabel]="organisationLabel()"
+        [placeholder]="t('groups.editForm.organisationPlaceholder')"
+        (valueChange)="setOrganisation($event)"
+      />
+    </app-form-field>
+
+    <!-- schoolType is REQUIRED by group.schema.json (C9): validated like groupType, and no
+         clear button (UC-INF-27) — clearing could only ever manufacture a 400. -->
+    <app-form-field
+      [label]="t('groups.editForm.schoolType')"
+      required
+      testid="school-type"
+      [helper]="t('groups.editForm.schoolTypeHelper')"
+      [error]="shownError('schoolType', schoolTypeError())"
+    >
+      <button
+        app-select
+        [value]="schoolType()"
+        [options]="schoolTypeOptions()"
+        [placeholder]="t('groups.editForm.schoolTypePlaceholder')"
+        (valueChange)="setSchoolType($event)"
+      ></button>
+    </app-form-field>
+
+    <!-- Soft, NON-blocking (warning tokens): Skolverket's open data lists other school types
+         for this school unit. Silent whenever Skolverket cannot be asked or does not know it. -->
+    @if (schoolTypeMismatch(); as unitSchoolTypes) {
+    <p class="group-edit__warning" role="status" data-testid="school-type-mismatch">
+      <svg
+        [lucideIcon]="icons.TriangleAlert"
+        class="group-edit__warning-icon"
+        aria-hidden="true"
+      ></svg>
+      <span
+        >{{ t('groups.schoolTypeMismatch', { schoolType: schoolType(), schoolTypes:
+        unitSchoolTypes.join(', ') || '–' }) }}</span
+      >
+    </p>
+    }
+
+    <!-- Quiet metadata section (REQ-UX-18): the id is NOT editable on edit, shown read-only.
+         It still answers to `record-id`, the SAME id the create form's editable override
+         carries: D23 names the FUNCTION. -->
+    <section class="group-edit__meta">
+      <h2 class="group-edit__section-title">{{ t('groups.detail.metadata') }}</h2>
+      <dl class="group-edit__grid">
+        <div class="group-edit__row">
+          <dt class="group-edit__term">{{ t('groups.detail.id') }}</dt>
+          <dd class="group-edit__def tabular-nums" data-testid="record-id">{{ group.id }}</dd>
+        </div>
+      </dl>
+    </section>
+
+    <!-- Sticky save bar (REQ-UX-15/21): Save is type="submit", so click and Enter both
+         trigger the form's (submit) once — no separate (save) binding. -->
+    <app-save-bar
+      [saveDisabled]="submitAttempted() && !isValid()"
+      [loading]="saving() || staleGuard.checking()"
+      [error]="formError() || undefined"
+      (cancel)="goToDetail()"
+    />
+  </form>
+
+  <!-- Stale-edit warning (UC-X-04): shown INSTEAD of the PUT when the record changed since
+       load. No cancel handler is needed (see useStaleEditGuard). -->
+  <app-stale-edit-dialog
+    [(open)]="staleGuard.dialogOpen"
+    (saveAnyway)="staleGuard.onSaveAnyway()"
+    (reload)="staleGuard.onReload()"
+  />
+
+  <!-- Dirty-state leave confirmation (REQ-UX-11): `danger` confirm, so the SaveBar's Save
+       stays the screen's ONE primary (REQ-UX-18). -->
+  <app-dialog
+    [(open)]="leaveGuard.dialogOpen"
+    [title]="t('groups.leaveConfirm.title')"
+    [confirmLabel]="t('groups.leaveConfirm.confirm')"
+    [cancelLabel]="t('groups.leaveConfirm.cancel')"
+    danger
+    testid="leave-dialog"
+    (confirm)="leaveGuard.onConfirm()"
+    (cancel)="leaveGuard.onCancel()"
+  >
+    <ng-template>{{ t('groups.leaveConfirm.body') }}</ng-template>
+  </app-dialog>
+  }
+</div>

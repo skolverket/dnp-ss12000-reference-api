@@ -1,0 +1,16 @@
+<!--
+  The wrapper gives the control its width: a shrink-to-fit flex item of .shell__utility, with
+  the trigger `width: 100%` of it. `aria-label` rather than a visible label: the trigger only
+  shows the selected language's own name, which does not say what the control is for.
+  `language-select` needs no instance prefix: this control is rendered exactly once.
+-->
+<div class="language-switcher">
+  <button
+    app-select
+    [value]="locale()"
+    [options]="options()"
+    [attr.aria-label]="t('language.label')"
+    data-testid="language-select"
+    (valueChange)="select($event)"
+  ></button>
+</div>

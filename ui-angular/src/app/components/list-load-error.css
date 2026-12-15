@@ -1,0 +1,47 @@
+/* A box-less host: the Vue root was the .list-load-error div itself. */
+:host {
+  display: contents;
+}
+
+/* The `error` semantic token trio, exactly as AppBadge/ToastHost use it — a list-width
+   notice rather than a centred empty state, because it replaces the TABLE and should
+   read as "this region failed", not as "this page is a blank slate". */
+.list-load-error {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-4);
+  border: var(--border-width) solid var(--color-error-border);
+  border-radius: var(--radius-sm);
+  background-color: var(--color-error-bg);
+}
+
+/* The `md` step of the one icon set (REQ-UX-19), not `sm`: this icon sits beside a
+   headline rather than inline in a badge or a table cell. */
+.list-load-error__icon {
+  width: var(--icon-size-md);
+  height: var(--icon-size-md);
+  flex-shrink: 0;
+  color: var(--color-error-text);
+}
+
+/* Takes the slack so the retry button keeps its width at any viewport. */
+.list-load-error__text {
+  flex: 1;
+  min-width: 0;
+}
+
+.list-load-error__message {
+  margin: 0;
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-semibold);
+  color: var(--color-error-text);
+}
+
+/* Body colour, not error colour: the headline above carries the severity, and colouring
+   both would trade legibility for emphasis the state does not need. */
+.list-load-error__description {
+  margin: 0;
+  font-size: var(--font-size-sm);
+  color: var(--color-text);
+}

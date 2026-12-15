@@ -1,0 +1,125 @@
+<div class="log-list">
+  <!-- No action in the header: REQ-UX-18 allows one filled button per screen and a
+       read-only log needs none. -->
+  <header class="log-list__header">
+    <h1 class="log-list__title">{{ t('logs.title') }}</h1>
+  </header>
+
+  <!-- Nothing has been logged yet. No action slot — there is nothing to create. -->
+  @if (isEmpty()) {
+  <app-empty-state [message]="t('logs.empty')" [description]="t('logs.emptyDescription')">
+    <svg app-empty-state-icon [lucideIcon]="icons.ScrollText"></svg>
+  </app-empty-state>
+  } @else {
+  <!-- The shared filters row (styles/base.css .filter-row). -->
+  <div class="filter-row">
+    <!-- Client-side severity filter over the loaded rows (/log declares no severity
+         param). No empty-value item: "Alla nivåer" is the placeholder and "Rensa filter"
+         restores every level. -->
+    <app-form-field
+      [label]="t('logs.filters.severityLevel')"
+      [helper]="t('logs.filters.severityHelper')"
+    >
+      <button
+        app-select
+        [value]="list.severityFilter()"
+        [options]="severityOptions()"
+        [placeholder]="t('logs.filters.allLevels')"
+        data-testid="filter-severity-level"
+        (valueChange)="list.severityFilter.set($event ?? '')"
+      ></button>
+    </app-form-field>
+
+    <div class="filter-row__actions">
+      @if (list.hasActiveFilter()) {
+      <button
+        app-button
+        variant="secondary"
+        data-testid="clear-filters"
+        (click)="list.clearFilters()"
+      >
+        {{ t('logs.filters.clear') }}
+      </button>
+      }
+    </div>
+  </div>
+
+  <!-- The filter's honest scope while pages remain; gone once the cursor is exhausted. -->
+  @if (list.hasMore()) {
+  <p class="log-list__notice" role="status">{{ t('logs.filterScope') }}</p>
+  }
+
+  <!-- UC-INF-29: the load failed, so we hold nothing. The severity filter stays above. -->
+  @if (list.failed()) {
+  <app-list-load-error (retry)="list.load()" />
+  } @else {
+  <table
+    app-data-table
+    #table
+    [columns]="columns()"
+    [rows]="tableRows()"
+    [rowKey]="rowKey"
+    [rowClass]="rowClass"
+    [loading]="list.loading()"
+    [sort]="list.sort()"
+    [emptyMessage]="t('logs.noMatches')"
+    testidEntity="log"
+    testidAnonymousRows
+    (sortChange)="onSort($event)"
+  >
+    <!-- REQ-UX-17: the semantic token arrives WITH an icon and a word. -->
+    <ng-template app-cell="severityLevel" [table]="table" let-row>
+      <span app-badge [variant]="SEVERITY_VARIANT[row.entry.severityLevel]">
+        {{ severityLabel(row.entry.severityLevel) }}
+      </span>
+    </ng-template>
+
+    <!-- Two lines, so the cell owns its own truncation AND its own titles. -->
+    <ng-template app-cell="message" [table]="table" let-row>
+      <span class="log-list__message" [title]="row.entry.message">{{ row.entry.message }}</span>
+      @if (row.entry.messageType) {
+      <span class="log-list__message-type" [title]="row.entry.messageType">
+        {{ row.entry.messageType }}
+      </span>
+      }
+    </ng-template>
+
+    <!-- The row's one navigation (`open-resource`), only where utils/resourceLink resolves. -->
+    <ng-template app-cell="resourceId" [table]="table" let-row>
+      @if (row.link) {
+      <a [routerLink]="row.link" class="log-list__link" data-testid="open-resource">
+        {{ row.entry.resourceId }}
+      </a>
+      } @else {
+      <span class="log-list__cell-text" [attr.title]="row.entry.resourceId ?? null">
+        {{ row.entry.resourceId ?? BLANK }}
+      </span>
+      }
+    </ng-template>
+  </table>
+
+  <footer class="log-list__footer">
+    <div class="log-list__status">
+      <span class="log-list__count tabular-nums">
+        {{ t('logs.loadedCount', { count: list.totalLoaded() }) }}
+      </span>
+      <!-- Scope of the client-side sort (UC-INF-09 / D1); gone once the cursor is exhausted. -->
+      @if (list.hasMore()) {
+      <span class="log-list__sort-scope">{{ t('logs.sortScope') }}</span>
+      }
+    </div>
+    <!-- A failed "Hämta fler" leaves the loaded rows and this button untouched: this IS the retry. -->
+    @if (list.hasMore()) {
+    <button
+      app-button
+      variant="secondary"
+      [loading]="list.loadingMore()"
+      data-testid="load-more"
+      (click)="list.loadMore()"
+    >
+      {{ t('logs.loadMore') }}
+    </button>
+    }
+  </footer>
+  } }
+</div>

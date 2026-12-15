@@ -1,0 +1,50 @@
+<div
+  #region
+  role="region"
+  tabindex="-1"
+  [attr.aria-label]="t('kit.toast.region', { hotkey })"
+  [style.pointer-events]="toasts().length ? null : 'none'"
+>
+  <div class="toast__announce" aria-live="assertive" aria-atomic="true">
+    @for (item of announcement(); track item.id) { {{ item.text }} }
+  </div>
+  <ol #viewport class="toast__viewport" popover="manual" tabindex="-1" data-testid="toast-viewport">
+    @for (toast of toasts(); track toast.id) {
+    <li
+      class="toast toast--{{ toast.variant }}"
+      tabindex="0"
+      data-state="open"
+      data-testid="toast"
+      (keydown.escape)="close(toast)"
+    >
+      @switch (toast.variant) { @case ('success') {
+      <svg [lucideIcon]="icons.CircleCheck" class="toast__icon" aria-hidden="true"></svg>
+      } @case ('error') {
+      <svg [lucideIcon]="icons.CircleAlert" class="toast__icon" aria-hidden="true"></svg>
+      } @default {
+      <svg [lucideIcon]="icons.Info" class="toast__icon" aria-hidden="true"></svg>
+      } }
+      <div class="toast__message" data-testid="toast-message">{{ toast.message }}</div>
+      @if (toast.action; as action) {
+      <button
+        type="button"
+        class="toast__action"
+        data-testid="toast-action"
+        (click)="act(toast, $event)"
+      >
+        {{ action.label }}
+      </button>
+      }
+      <button
+        type="button"
+        class="toast__close"
+        data-testid="toast-close"
+        [attr.aria-label]="t('kit.close')"
+        (click)="close(toast, $event)"
+      >
+        <svg [lucideIcon]="icons.X" class="toast__close-icon" aria-hidden="true"></svg>
+      </button>
+    </li>
+    }
+  </ol>
+</div>

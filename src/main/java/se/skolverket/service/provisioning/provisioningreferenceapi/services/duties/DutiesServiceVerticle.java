@@ -17,6 +17,7 @@ import io.vertx.serviceproxy.ServiceBinder;
 import lombok.extern.slf4j.Slf4j;
 import se.skolverket.service.provisioning.provisioningreferenceapi.common.AbstractHttpServiceVerticle;
 import se.skolverket.service.provisioning.provisioningreferenceapi.common.ValidationHandlerFactory;
+import se.skolverket.service.provisioning.provisioningreferenceapi.common.handler.LookupHandler;
 import se.skolverket.service.provisioning.provisioningreferenceapi.services.deletedentities.DeletedEntitiesService;
 import se.skolverket.service.provisioning.provisioningreferenceapi.services.duties.database.impl.DutiesDatabaseServiceImpl;
 import se.skolverket.service.provisioning.provisioningreferenceapi.services.duties.handler.DutiesHandler;
@@ -53,14 +54,15 @@ public class DutiesServiceVerticle extends AbstractHttpServiceVerticle {
     DeletedEntitiesService deletedEntitiesService = DeletedEntitiesService.createProxy(vertx);
     PersonsService personsService = PersonsService.createProxy(vertx);
     SubscriptionsService subscriptionsService = SubscriptionsService.createProxy(vertx);
-    DutiesServiceImpl streamingDutiesService = new DutiesServiceImpl(new DutiesDatabaseServiceImpl(mongoClient),
+    DutiesDatabaseServiceImpl dutiesDatabaseService = new DutiesDatabaseServiceImpl(mongoClient);
+    DutiesServiceImpl streamingDutiesService = new DutiesServiceImpl(dutiesDatabaseService,
       deletedEntitiesService, personsService, subscriptionsService);
 
     //Register the handler
     MessageConsumer<JsonObject> consumer = bindService(streamingDutiesService);
 
     Router router = Router.router(vertx);
-    setRoutes(router, streamingDutiesService, validator);
+    setRoutes(router, streamingDutiesService, dutiesDatabaseService, validator);
 
     createHttpServer(router)
       .onComplete(startPromise);
@@ -72,10 +74,11 @@ public class DutiesServiceVerticle extends AbstractHttpServiceVerticle {
       .register(DutiesService.class, dutiesService);
   }
 
-  private void setRoutes(Router router, DutiesServiceImpl dutiesService, Validator validator) {
+  private void setRoutes(Router router, DutiesServiceImpl dutiesService, DutiesDatabaseServiceImpl dutiesDatabaseService, Validator validator) {
     router.route().handler(LoggerHandler.create());
     router.route().handler(BodyHandler.create());
     router.route().blockingHandler(ValidationHandlerFactory.create(validator));
+    router.post("/lookup").handler(LookupHandler.lookup(dutiesDatabaseService::findDutiesByDutyIds));
     router.post("/").handler(DutiesHandler.postDuties(dutiesService));
     router.delete("/").handler(DutiesHandler.deleteDuties(dutiesService));
     router.put("/").handler(DutiesHandler.putDuties(dutiesService));

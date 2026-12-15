@@ -1,0 +1,22 @@
+version: '3.2'
+
+services:
+  provisioning-reference-api:
+    build:
+      context: ./
+    ports:
+      - "8888:8888"
+      - "8889:8889"
+    depends_on:
+      - mongo
+    environment:
+      - REF_API_MONGO_HOST=mongo
+
+  mongo:
+    image: mongo:latest
+    ports:
+      - "27017:27017"
+    volumes:
+      - mongo-config:/data/configdb
+volumes:
+  mongo-config:

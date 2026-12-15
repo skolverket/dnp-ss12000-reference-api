@@ -1,0 +1,26 @@
+/* The host is the <input>: the Vue root rules (.text-input and its states) are :host. */
+:host {
+  width: 100%;
+  padding: var(--space-2) var(--space-3);
+  border: var(--border-width) solid var(--color-border);
+  border-radius: var(--radius-sm);
+  font-family: inherit;
+  font-size: var(--font-size-md);
+  line-height: var(--line-height-normal);
+  color: var(--color-text);
+  background-color: var(--color-surface);
+}
+
+:host::placeholder {
+  color: var(--color-gray-600);
+}
+
+:host([aria-invalid='true']) {
+  border-color: var(--color-error-border);
+}
+
+:host(:disabled) {
+  background-color: var(--color-surface-muted);
+  color: var(--color-text-muted);
+  cursor: not-allowed;
+}

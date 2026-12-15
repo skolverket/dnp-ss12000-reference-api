@@ -11,16 +11,32 @@
   <properties>
     <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
 
-    <maven-compiler-plugin.version>3.8.1</maven-compiler-plugin.version>
-    <maven-shade-plugin.version>3.2.4</maven-shade-plugin.version>
-    <maven-surefire-plugin.version>2.22.2</maven-surefire-plugin.version>
-    <exec-maven-plugin.version>3.0.0</exec-maven-plugin.version>
+    <maven-compiler-plugin.version>3.14.1</maven-compiler-plugin.version>
+    <maven-shade-plugin.version>3.6.1</maven-shade-plugin.version>
+    <maven-surefire-plugin.version>3.5.4</maven-surefire-plugin.version>
+    <maven-resources-plugin.version>3.3.1</maven-resources-plugin.version>
+    <exec-maven-plugin.version>3.6.3</exec-maven-plugin.version>
+    <frontend-maven-plugin.version>1.15.1</frontend-maven-plugin.version>
 
-    <vertx.version>4.5.3</vertx.version>
-    <junit-jupiter.version>5.8.2</junit-jupiter.version>
+    <!-- UI build (Angular, ui-angular/). Use -Dskip.ui=true for a backend-only build (no Node, no npm). -->
+    <skip.ui>false</skip.ui>
+    <node.version>v22.23.5</node.version>
+    <npm.version>10.9.9</npm.version>
+    <!-- Point these at an internal mirror if nodejs.org / registry.npmjs.org are unreachable. -->
+    <node.download.root>https://nodejs.org/dist/</node.download.root>
+    <npm.download.root>https://registry.npmjs.org/npm/-/</npm.download.root>
+    <npm.registry.url>https://registry.npmjs.org</npm.registry.url>
+
+    <vertx.version>4.5.24</vertx.version>
+    <junit-jupiter.version>5.12.2</junit-jupiter.version>
 
     <main.verticle>se.skolverket.service.provisioning.provisioningreferenceapi.MainVerticle</main.verticle>
     <launcher.class>io.vertx.core.Launcher</launcher.class>
+
+
+    <sonar.projectKey>${artifactId}</sonar.projectKey>
+    <sonar.projectName>${artifactId}</sonar.projectName>
+    <sonar.qualitygate.wait>true</sonar.qualitygate.wait>
   </properties>
 
   <dependencyManagement>
@@ -39,18 +55,18 @@
     <dependency>
       <groupId>org.projectlombok</groupId>
       <artifactId>lombok</artifactId>
-      <version>1.18.30</version>
+      <version>1.18.42</version>
       <scope>provided</scope>
     </dependency>
     <dependency>
       <groupId>org.slf4j</groupId>
       <artifactId>slf4j-api</artifactId>
-      <version>2.0.7</version>
+      <version>2.0.17</version>
     </dependency>
     <dependency>
       <groupId>org.slf4j</groupId>
       <artifactId>slf4j-reload4j</artifactId>
-      <version>2.0.7</version>
+      <version>2.0.17</version>
     </dependency>
     <dependency>
       <groupId>io.vertx</groupId>
@@ -89,7 +105,7 @@
     <dependency>
       <groupId>com.fasterxml.jackson.datatype</groupId>
       <artifactId>jackson-datatype-jsr310</artifactId>
-      <version>2.13.3</version>
+      <version>2.16.1</version>
     </dependency>
     <dependency>
       <groupId>io.vertx</groupId>
@@ -123,7 +139,7 @@
     <dependency>
       <groupId>org.mockito</groupId>
       <artifactId>mockito-core</artifactId>
-      <version>4.7.0</version>
+      <version>5.20.0</version>
       <scope>test</scope>
     </dependency>
     <dependency>
@@ -146,15 +162,83 @@
         <artifactId>maven-compiler-plugin</artifactId>
         <version>${maven-compiler-plugin.version}</version>
         <configuration>
-          <release>21</release>
-          <source>21</source>
-          <target>21</target>
+          <release>25</release>
           <encoding>${project.build.sourceEncoding}</encoding>
           <annotationProcessors>
             <annotationProcessor>lombok.launch.AnnotationProcessorHider$AnnotationProcessor</annotationProcessor>
             <annotationProcessor>io.vertx.codegen.CodeGenProcessor</annotationProcessor>
           </annotationProcessors>
         </configuration>
+      </plugin>
+      <!-- Builds the Angular UI and packages it into the jar, so `java -jar` serves the UI at
+           :8889/ui/ on a laptop and in the cluster alike. Skipped with -Dskip.ui=true. -->
+      <plugin>
+        <groupId>com.github.eirslett</groupId>
+        <artifactId>frontend-maven-plugin</artifactId>
+        <version>${frontend-maven-plugin.version}</version>
+        <configuration>
+          <workingDirectory>ui-angular</workingDirectory>
+          <skip>${skip.ui}</skip>
+        </configuration>
+        <executions>
+          <execution>
+            <id>install-node-and-npm</id>
+            <phase>generate-resources</phase>
+            <goals>
+              <goal>install-node-and-npm</goal>
+            </goals>
+            <configuration>
+              <nodeVersion>${node.version}</nodeVersion>
+              <npmVersion>${npm.version}</npmVersion>
+              <nodeDownloadRoot>${node.download.root}</nodeDownloadRoot>
+              <npmDownloadRoot>${npm.download.root}</npmDownloadRoot>
+            </configuration>
+          </execution>
+          <execution>
+            <id>npm-ci</id>
+            <phase>generate-resources</phase>
+            <goals>
+              <goal>npm</goal>
+            </goals>
+            <configuration>
+              <arguments>ci</arguments>
+              <npmRegistryURL>${npm.registry.url}</npmRegistryURL>
+            </configuration>
+          </execution>
+          <execution>
+            <id>npm-run-build</id>
+            <phase>generate-resources</phase>
+            <goals>
+              <goal>npm</goal>
+            </goals>
+            <configuration>
+              <arguments>run build</arguments>
+            </configuration>
+          </execution>
+        </executions>
+      </plugin>
+      <plugin>
+        <artifactId>maven-resources-plugin</artifactId>
+        <version>${maven-resources-plugin.version}</version>
+        <executions>
+          <execution>
+            <id>copy-ui-dist</id>
+            <phase>generate-resources</phase>
+            <goals>
+              <goal>copy-resources</goal>
+            </goals>
+            <configuration>
+              <skip>${skip.ui}</skip>
+              <outputDirectory>${project.build.outputDirectory}/webroot/ingest</outputDirectory>
+              <resources>
+                <resource>
+                  <directory>ui-angular/dist</directory>
+                  <filtering>false</filtering>
+                </resource>
+              </resources>
+            </configuration>
+          </execution>
+        </executions>
       </plugin>
       <plugin>
         <groupId>org.apache.maven.plugins</groupId>

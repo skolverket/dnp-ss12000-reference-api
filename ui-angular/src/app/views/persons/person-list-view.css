@@ -1,0 +1,36 @@
+.person-list__header-actions {
+  display: flex;
+  gap: var(--space-2);
+}
+
+.person-list__selection {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+  margin-bottom: var(--space-4);
+}
+
+.person-list__selected-count {
+  font-size: var(--font-size-sm);
+  color: var(--color-text);
+}
+
+.person-list__selection-scope {
+  font-size: var(--font-size-sm);
+  color: var(--color-text-muted);
+}
+
+/* UC-BULK-04b dialog: the lead sentence above the picker, spaced like
+   TypedDeleteDialog's own lead so the two dialogs on this screen read alike. */
+.person-list__dialog-lead {
+  margin: 0 0 var(--space-4);
+}
+
+/* Quiet inline notice (the duplicate refusal), the same treatment as
+   `.group-detail__notice` in views/groups/group-detail-view.ts. */
+.person-list__notice {
+  margin: var(--space-3) 0 0;
+  font-size: var(--font-size-sm);
+  color: var(--color-text-muted);
+}

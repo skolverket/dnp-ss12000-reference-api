@@ -1,0 +1,48 @@
+<!-- reka's SelectValue -->
+<span
+  style="pointer-events: none"
+  [attr.data-placeholder]="selectedLabel() ? null : (placeholder() ?? null)"
+  >{{ selectedLabel() || placeholder() }}</span
+>
+<svg [lucideIcon]="icons.ChevronDown" class="select-field__chevron" aria-hidden="true"></svg>
+
+<!-- Rendered beside the trigger (never inside the <button>) by show(), only while open. -->
+<ng-template #panel>
+  <div
+    class="select-field__content"
+    role="listbox"
+    popover="manual"
+    tabindex="-1"
+    data-state="open"
+    [id]="contentId"
+    (keydown)="onListboxKeydown($event)"
+  >
+    <div class="select-field__viewport" role="presentation">
+      @for (option of options(); track option.value; let index = $index) {
+      <!-- Keys reach the options through the listbox's keydown (they bubble). -->
+      <!-- eslint-disable-next-line @angular-eslint/template/click-events-have-key-events -->
+      <div
+        class="select-field__item"
+        role="option"
+        [attr.aria-labelledby]="contentId + '-' + index"
+        [attr.aria-selected]="option.value === value() ? 'true' : 'false'"
+        [attr.data-state]="option.value === value() ? 'checked' : 'unchecked'"
+        [attr.data-highlighted]="option.value === highlighted() ? '' : null"
+        [attr.aria-disabled]="option.disabled || null"
+        [attr.data-disabled]="option.disabled ? '' : null"
+        [attr.tabindex]="option.disabled ? null : -1"
+        (focus)="highlighted.set(option.value)"
+        (blur)="highlighted.set(undefined)"
+        (pointermove)="hover($event, option)"
+        (pointerleave)="unhover()"
+        (click)="choose(option)"
+      >
+        <span [id]="contentId + '-' + index">{{ option.label }}</span>
+        @if (option.value === value()) {
+        <svg [lucideIcon]="icons.Check" class="select-field__check" aria-hidden="true"></svg>
+        }
+      </div>
+      }
+    </div>
+  </div>
+</ng-template>

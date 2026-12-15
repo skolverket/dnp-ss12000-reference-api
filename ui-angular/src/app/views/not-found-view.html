@@ -1,0 +1,13 @@
+<!--
+  REQ-UX-18: the way back is this screen's ONE primary action — there is nothing else to
+  offer, since the screen knows nothing about what the user wanted.
+
+  An app-button rather than a link styled to look primary: every other EmptyState action in
+  the app is an app-button, and the kit keeps one button pattern (REQ-UX-15). The tradeoff is
+  accepted — an anchor would give middle-click/open-in-new-tab for free.
+-->
+<app-empty-state [message]="t('notFound.message')" [description]="t('notFound.description')">
+  <button app-button app-empty-state-action variant="primary" (click)="goToDashboard()">
+    {{ t('notFound.back') }}
+  </button>
+</app-empty-state>

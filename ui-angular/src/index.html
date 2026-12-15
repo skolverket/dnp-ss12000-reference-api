@@ -1,0 +1,63 @@
+<!doctype html>
+<!--
+  `lang` is the document's language UNTIL ANGULAR BOOTSTRAPS, and it used to be the bare `sv`.
+
+  From mount onwards the attribute belongs to a watcher on the active locale in
+  src/app/components/shell/language-switcher.ts, which sets it immediately and on every change
+  (assistive technology picks voice and pronunciation from it). So this is not a second
+  source of truth — it is the pre-mount value only, and it is deliberately the DEFAULT
+  locale key of src/i18n/index.ts rather than the bare `sv`: both are valid BCP 47 for
+  Swedish, but one spelling means the attribute never changes form.
+
+  ⚠ It can be briefly WRONG, by design. A returning user's stored language (D19,
+  src/i18n/index.ts) is not knowable from static markup, so a user who chose English sees
+  `sv-SE` here until the watcher corrects it on mount. Hardcoding a guess would not shorten
+  that window, and leaving `lang` off entirely is worse — the document would then have no
+  language at all for the same span.
+-->
+<html lang="sv-SE">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <!--
+      Must exist here: the Angular build only REWRITES this href to `baseHref` (angular.json,
+      `/ui/`), it never adds the tag. Without it the router, the bundles and the favicon all
+      resolve against the document URL and every deep link breaks. Keep it above anything
+      that carries a URL.
+    -->
+    <base href="/" />
+    <title>Skoladministration</title>
+    <!--
+      UC-INF-53 — declaring the icon is the half of the fix that actually stops the
+      request. Without this tag the browser probes /favicon.ico at the SITE ROOT, which
+      no route serves and which the ingest gateway logs as an ERROR-level exception per
+      request; public/favicon.svg carries the full account.
+
+      The href is RELATIVE and resolves against the base tag above, whose href the Angular
+      build rewrites to `baseHref` (angular.json) — so it is `/ui/favicon.svg` on every
+      deep link (/ui/persons/{id}), the path the gateway's StaticHandler really serves.
+      Unlike Vite, the Angular CLI does not rewrite a root-absolute href through the base:
+      `/favicon.svg` would hit the SITE ROOT and bring the probe straight back.
+      src/favicon.spec.ts pins both.
+    -->
+    <link rel="icon" type="image/svg+xml" href="favicon.svg" />
+    <!--
+      Applies a STORED light/dark choice before first paint, so a user who forced a theme
+      other than their OS's does not see the wrong one flash while the bundle loads. With
+      `system` or nothing stored it does nothing: tokens.css's media query covers that with no
+      script at all. The key and values mirror src/app/theme/index.ts, which takes over once
+      Angular bootstraps; the ThemeSwitcher spec runs this script to keep the two in step.
+    -->
+    <script>
+      ;(function () {
+        try {
+          var theme = localStorage.getItem('provisioning-reference-ui.theme')
+          if (theme === 'light' || theme === 'dark') document.documentElement.dataset.theme = theme
+        } catch (e) {}
+      })()
+    </script>
+  </head>
+  <body>
+    <app-root></app-root>
+  </body>
+</html>

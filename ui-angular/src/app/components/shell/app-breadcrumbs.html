@@ -1,0 +1,29 @@
+<!--
+  ── data-testid (D23 / UC-INF-74 phase 3) ─────────────────────────────────────────
+  `breadcrumbs` names the trail and needs no instance prefix: AppShell renders this once,
+  NOT in the duplicated nav column. The current crumb is singular by construction and gets
+  its own id; the ancestor links share a bare, repeated `breadcrumb-link`, addressed by
+  POSITION within the trail — a trail is ordered by definition, and an id built from the
+  crumb's path would embed a record UUID into the selector.
+-->
+@if (crumbs().length) {
+<nav [attr.aria-label]="t('shell.breadcrumb')" class="breadcrumbs" data-testid="breadcrumbs">
+  <ol class="breadcrumbs__list">
+    @for (crumb of crumbs(); track crumb.to; let index = $index, last = $last) {
+    <li class="breadcrumbs__item">
+      @if (index > 0) {
+      <svg [lucideIcon]="icons.ChevronRight" class="breadcrumbs__sep" aria-hidden="true"></svg>
+      } @if (last) {
+      <span class="breadcrumbs__current" aria-current="page" data-testid="breadcrumb-current">
+        {{ crumb.label }}
+      </span>
+      } @else {
+      <a [routerLink]="crumb.to" class="breadcrumbs__link" data-testid="breadcrumb-link">
+        {{ crumb.label }}
+      </a>
+      }
+    </li>
+    }
+  </ol>
+</nav>
+}

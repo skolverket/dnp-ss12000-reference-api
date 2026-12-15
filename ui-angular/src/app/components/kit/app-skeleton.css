@@ -1,0 +1,43 @@
+/* The host is the Vue root div: .app-skeleton and .app-skeleton--block are :host rules. */
+:host {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.app-skeleton__line,
+:host(.app-skeleton--block) {
+  border-radius: var(--radius-sm);
+  background-color: var(--color-gray-200);
+  animation: app-skeleton-pulse calc(var(--motion-duration) * 4) var(--motion-easing) infinite
+    alternate;
+}
+
+.app-skeleton__line {
+  height: var(--font-size-sm);
+}
+
+.app-skeleton__line:last-child:not(:only-child) {
+  width: 60%;
+}
+
+:host(.app-skeleton--block) {
+  min-height: var(--space-12);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .app-skeleton__line,
+  :host(.app-skeleton--block) {
+    animation: none;
+  }
+}
+
+@keyframes app-skeleton-pulse {
+  from {
+    opacity: 1;
+  }
+
+  to {
+    opacity: 0.5;
+  }
+}

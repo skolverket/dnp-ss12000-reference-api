@@ -1,0 +1,69 @@
+/* The host is the <button>: the Vue root rules (.app-button, its variants and states) are :host. */
+:host {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-4);
+  border: var(--border-width) solid transparent;
+  border-radius: var(--radius-sm);
+  font-family: inherit;
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-semibold);
+  line-height: var(--line-height-normal);
+  cursor: pointer;
+  transition:
+    background-color var(--motion-duration-fast) var(--motion-easing),
+    border-color var(--motion-duration-fast) var(--motion-easing);
+}
+
+:host(:disabled) {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+:host(.app-button--primary) {
+  background-color: var(--color-brand-600);
+  color: var(--color-text-inverse);
+}
+
+:host(.app-button--primary:hover:not(:disabled)) {
+  background-color: var(--color-brand-700);
+}
+
+:host(.app-button--secondary) {
+  background-color: var(--color-surface);
+  color: var(--color-text);
+  border-color: var(--color-border);
+}
+
+:host(.app-button--secondary:hover:not(:disabled)) {
+  background-color: var(--color-surface-muted);
+}
+
+:host(.app-button--danger) {
+  background-color: var(--color-error-text);
+  color: var(--color-text-inverse);
+}
+
+.app-button__spinner {
+  width: var(--icon-size-sm);
+  height: var(--icon-size-sm);
+  animation: app-button-spin calc(var(--motion-duration) * 4) linear infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .app-button__spinner {
+    animation: none;
+  }
+}
+
+@keyframes app-button-spin {
+  from {
+    transform: rotate(0deg);
+  }
+
+  to {
+    transform: rotate(360deg);
+  }
+}

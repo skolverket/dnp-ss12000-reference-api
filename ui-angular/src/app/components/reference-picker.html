@@ -1,0 +1,160 @@
+<!-- reka's ComboboxRoot (ListboxRoot): leaving it with the pointer drops the highlight. Its
+     keydown only catches Escape bubbling from the controls inside; it is not a control. -->
+<!-- eslint-disable-next-line @angular-eslint/template/interactive-supports-focus -->
+<div
+  class="reference-picker"
+  [attr.data-disabled]="disabled() ? '' : null"
+  (keydown)="onKeydown($event)"
+  (pointerleave)="highlighted.set(undefined)"
+>
+  <div #anchor class="reference-picker__anchor">
+    <input
+      #input
+      class="reference-picker__input"
+      type="text"
+      role="combobox"
+      autocomplete="off"
+      aria-autocomplete="list"
+      [attr.id]="inputId() ?? null"
+      [attr.data-testid]="inputTestid() ?? null"
+      [attr.placeholder]="placeholder() ?? null"
+      [disabled]="disabled()"
+      [attr.data-disabled]="disabled() ? '' : null"
+      [attr.aria-disabled]="disabled()"
+      [attr.aria-invalid]="ariaInvalid()"
+      [attr.aria-required]="field?.required() ? 'true' : null"
+      [attr.aria-describedby]="ariaDescribedBy()"
+      [attr.aria-expanded]="open()"
+      [attr.aria-controls]="contentId"
+      [attr.aria-activedescendant]="activeDescendant()"
+      [value]="inputText()"
+      (input)="onQueryInput($event)"
+      (keydown)="onInputKeydown($event)"
+      (focus)="onInputFocus()"
+      (blur)="onInputBlur()"
+    />
+    @if (value()) {
+    <button
+      type="button"
+      class="reference-picker__clear"
+      [attr.aria-label]="t('picker.clear')"
+      [disabled]="disabled()"
+      (click)="clearSelection()"
+    >
+      <svg [lucideIcon]="icons.X" class="reference-picker__icon" aria-hidden="true"></svg>
+    </button>
+    }
+    <button
+      type="button"
+      class="reference-picker__trigger"
+      tabindex="-1"
+      aria-haspopup="listbox"
+      [attr.aria-label]="t('picker.open')"
+      [attr.aria-expanded]="open()"
+      [attr.aria-controls]="contentId"
+      [attr.data-state]="open() ? 'open' : 'closed'"
+      [disabled]="disabled()"
+      [attr.data-disabled]="disabled() ? '' : null"
+      [attr.aria-disabled]="disabled()"
+      (click)="toggle()"
+    >
+      <svg [lucideIcon]="icons.ChevronDown" class="reference-picker__icon" aria-hidden="true"></svg>
+    </button>
+  </div>
+
+  <!-- UC-INF-22 — a SET value whose NAME is unknown renders its id, beside the input and never
+       in it (the input holds names and filter text only, REQ-VAL-02). Muted, and no verdict:
+       the picker cannot tell an unexpanded reference from a dangling one. -->
+  @if (unresolvedId()) {
+  <p [id]="unresolvedNoticeId" class="reference-picker__unresolved" role="status">
+    <span class="reference-picker__unresolved-id tabular-nums">{{ unresolvedId() }}</span>
+    <span class="reference-picker__unresolved-note">{{ t('picker.unresolvedSelection') }}</span>
+  </p>
+  }
+
+  <!-- Rendered only while open. A mousedown inside never takes focus from the input. -->
+  @if (open()) {
+  <div
+    #content
+    class="reference-picker__content"
+    role="listbox"
+    popover="manual"
+    tabindex="-1"
+    aria-orientation="vertical"
+    aria-multiselectable="false"
+    data-state="open"
+    [id]="contentId"
+    (mousedown)="$event.preventDefault()"
+  >
+    <div class="reference-picker__viewport" role="presentation">
+      @if (loading()) {
+      <p class="reference-picker__state">{{ t('picker.searching') }}</p>
+      } @else if (failed()) {
+      <!-- Fetch failure (UC-X-05): the toast already fired; retry in place. -->
+      <div class="reference-picker__state">
+        <p class="reference-picker__error">
+          <svg
+            [lucideIcon]="icons.CircleAlert"
+            class="reference-picker__icon"
+            aria-hidden="true"
+          ></svg>
+          <span>{{ t('picker.failed') }}</span>
+        </p>
+        <button
+          app-button
+          variant="secondary"
+          class="reference-picker__retry"
+          (click)="fetchOptions()"
+        >
+          {{ t('picker.retry') }}
+        </button>
+      </div>
+      } @else { @if (options().length > 0) { @for (option of options(); track option.id; let index =
+      $index) {
+      <!-- Keys reach the options through the input (aria-activedescendant). -->
+      <!-- eslint-disable-next-line @angular-eslint/template/click-events-have-key-events -->
+      <div
+        class="reference-picker__item"
+        role="option"
+        tabindex="-1"
+        [id]="optionId(index)"
+        [attr.aria-selected]="option.id === value()"
+        [attr.data-state]="option.id === value() ? 'checked' : 'unchecked'"
+        [attr.data-highlighted]="option.id === highlighted() ? '' : null"
+        (pointermove)="highlighted.set(option.id)"
+        (click)="select(option)"
+      >
+        <span class="reference-picker__label">{{ option.label }}</span>
+        @if (option.disambiguator) {
+        <span class="reference-picker__disambiguator">{{ option.disambiguator }}</span>
+        }
+      </div>
+      } } @else if (emptyPrerequisite(); as prerequisite) {
+      <!-- Dependency-order empty state (UC-X-01): nothing exists YET, so name the missing
+               prerequisite and offer the create shortcut (it navigates away; the form's leave
+               guard applies). -->
+      <div class="reference-picker__state reference-picker__prerequisite">
+        <p class="reference-picker__prerequisite-message">{{ t(prerequisite.messageKey) }}</p>
+        <a class="reference-picker__link" [routerLink]="prerequisite.createRoute">
+          {{ t(prerequisite.createLabelKey) }}
+        </a>
+      </div>
+      } @else {
+      <p class="reference-picker__state">{{ t('picker.noHits') }}</p>
+      }
+      <!-- Also under "no hits": a source that narrows client-side has only searched the pages
+           fetched so far, and the record may be on the next one. -->
+      @if (pageToken()) {
+      <button
+        type="button"
+        class="reference-picker__more"
+        [disabled]="loadingMore()"
+        (click)="loadMore()"
+      >
+        {{ t('picker.loadMore') }}
+      </button>
+      } }
+    </div>
+  </div>
+  }
+</div>
